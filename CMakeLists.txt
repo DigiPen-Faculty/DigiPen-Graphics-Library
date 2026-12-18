@@ -3,14 +3,15 @@
 #
 # Requirements:
 #   - The Vulkan SDK (https://vulkan.lunarg.com), with the VULKAN_SDK environment variable set.
-#     It provides the Vulkan loader, the DXC shader compiler, and (on macOS) MoltenVK.
-#   - vcpkg, with the VCPKG_ROOT environment variable set. It provides GLFW, stb, and VMA.
+#     It provides the Vulkan loader and (on macOS) MoltenVK.
+#   - vcpkg, with the VCPKG_ROOT environment variable set. It provides GLFW, glslang, stb,
+#     and VMA.
 #
 # Build:
 #   cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build
 #
-# The library, the DXC library, the test and template programs, and their shaders folders are all
+# The library, the test and template programs, and their shaders folders are all
 # put in build/bin (build/bin/<Config> with Visual Studio). Run the programs from that folder,
 # since the default shaders are loaded from "shaders/" relative to the working folder.
 #--------------------------------------------------------------------------------------------------
@@ -46,6 +47,7 @@ set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/lib")
 
 find_package(Vulkan REQUIRED)
 find_package(glfw3 CONFIG REQUIRED)
+find_package(glslang CONFIG REQUIRED)
 find_package(Stb REQUIRED)
 find_package(VulkanMemoryAllocator CONFIG REQUIRED)
 
@@ -88,36 +90,15 @@ if(NOT MSVC)
     target_compile_definitions(DGL PRIVATE $<$<CONFIG:Debug>:_DEBUG>)
 endif()
 
-# DXC is loaded at runtime, so only its headers (from the Vulkan SDK) are needed to build
+# glslang is first so its headers are used instead of the copy in the Vulkan SDK
 target_link_libraries(DGL PRIVATE
+    glslang::glslang
+    glslang::glslang-default-resource-limits
+    glslang::SPIRV
     Vulkan::Vulkan
     glfw
     GPUOpen::VulkanMemoryAllocator
-    ${CMAKE_DL_LIBS}
 )
-
-# Find the DXC library from the Vulkan SDK so it can be copied next to the DGL library
-set(DGL_SDK_HINTS "$ENV{VULKAN_SDK}")
-if(Vulkan_INCLUDE_DIR)
-    get_filename_component(DGL_SDK_FROM_INCLUDE "${Vulkan_INCLUDE_DIR}" DIRECTORY)
-    list(APPEND DGL_SDK_HINTS "${DGL_SDK_FROM_INCLUDE}")
-endif()
-if(WIN32)
-    find_file(DGL_DXC_RUNTIME dxcompiler.dll HINTS ${DGL_SDK_HINTS} PATH_SUFFIXES Bin bin)
-elseif(APPLE)
-    find_file(DGL_DXC_RUNTIME libdxcompiler.dylib HINTS ${DGL_SDK_HINTS} PATH_SUFFIXES lib)
-else()
-    find_file(DGL_DXC_RUNTIME libdxcompiler.so HINTS ${DGL_SDK_HINTS} PATH_SUFFIXES lib)
-endif()
-
-if(DGL_DXC_RUNTIME)
-    add_custom_command(TARGET DGL POST_BUILD
-        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DGL_DXC_RUNTIME}" "$<TARGET_FILE_DIR:DGL>"
-        COMMENT "Copying the DXC shader compiler next to the DGL library")
-else()
-    message(WARNING "The DXC shader compiler library was not found in the Vulkan SDK. "
-        "DGL can only load precompiled .spv shaders without it.")
-endif()
 
 #---------------------------------------------------------------------------------------- Programs
 

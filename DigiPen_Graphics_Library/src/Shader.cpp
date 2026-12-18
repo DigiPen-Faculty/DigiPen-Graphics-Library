@@ -8,21 +8,22 @@
 
 #include "Shader.h"
 
-#if defined(_WIN32)
-#include <Windows.h>
-#include <objbase.h>
-#else
-#include <dlfcn.h>
+#if defined(_MSC_VER)
+#pragma warning(push, 0)
 #endif
-// On Linux and macOS, dxcapi.h includes DXC's WinAdapter.h, which defines the COM types it uses
-#include <dxc/dxcapi.h>
+#include <glslang/Public/ResourceLimits.h>
+#include <glslang/Public/ShaderLang.h>
+#include <glslang/SPIRV/GlslangToSpv.h>
+#if defined(_MSC_VER)
+#pragma warning(pop)
+#endif
+
 #include <cctype>
 #include <cstdio>
 #include <cstring>
+#include <filesystem>
 #include <fstream>
-#include <memory>
-#include <string>
-#include <vector>
+#include <system_error>
 
 #include "Error.h"
 #include "GraphicsSystem.h"
@@ -33,390 +34,202 @@ namespace DGL
 namespace
 {
 
-    //------------------------------------------------------------------------------------------- SPIR-V
+// The first value in every SPIR-V file
+constexpr uint32_t cSpirvMagicNumber = 0x07230203;
 
-    // The SPIR-V values used below (from the SPIR-V specification)
-    namespace spv
+//*************************************************************************************************
+// Reads a whole file. The name is UTF-8 on every platform. Returns false if it couldn't be read.
+bool ReadFile(const string& filename, string& contents)
+{
+    std::filesystem::path path;
+    try
     {
-        constexpr uint32_t MagicNumber = 0x07230203;
-        constexpr uint32_t OpVariable = 59;
-        constexpr uint32_t OpDecorate = 71;
-        constexpr uint32_t OpDecorateString = 5632;
-        constexpr uint32_t DecorationLocation = 30;
-        constexpr uint32_t DecorationUserSemantic = 5635;
-        constexpr uint32_t StorageClassInput = 1;
+        path = std::filesystem::path(std::u8string(filename.begin(), filename.end()));
+    }
+    catch (const std::system_error&)
+    {
+        // The name isn't valid UTF-8, so let the system decide what it means
+        path = filename;
     }
 
-    // An instruction in SPIR-V code
-    struct SpirvInstruction
-    {
-        size_t start;
-        uint32_t opcode;
-        uint32_t wordCount;
-    };
+    std::ifstream file(path, std::ios::binary | std::ios::ate);
+    if (!file)
+        return false;
 
-    //*************************************************************************************************
-    // Splits SPIR-V code into instructions. Returns false if the code is not valid.
-    bool GetInstructions(const std::vector<uint32_t>& code, std::vector<SpirvInstruction>& instructions)
-    {
-        if (code.size() < 5 || code[0] != spv::MagicNumber)
-            return false;
+    // Opening a folder can succeed on some platforms, but it has no valid size
+    std::streamoff size = file.tellg();
+    if (size < 0)
+        return false;
 
-        for (size_t i = 5; i < code.size();)
-        {
-            uint32_t wordCount = code[i] >> 16;
-            if (wordCount == 0 || i + wordCount > code.size())
-                return false;
-            instructions.push_back({ i, code[i] & 0xFFFF, wordCount });
-            i += wordCount;
-        }
-        return true;
+    contents.resize((size_t)size);
+    file.seekg(0);
+    file.read(contents.data(), size);
+    return file.good();
+}
+
+//*************************************************************************************************
+// Reads a file of GLSL code
+bool ReadGlslFile(const string& filename, string& code)
+{
+    if (!ReadFile(filename, code))
+        return false;
+
+    // Some text editors add a UTF-8 byte order mark, which isn't part of the code
+    if (code.starts_with("\xEF\xBB\xBF"))
+        code.erase(0, 3);
+    return true;
+}
+
+//*************************************************************************************************
+// Returns true if the file name ends with the extension (which must be lowercase)
+bool HasExtension(string_view filename, string_view extension)
+{
+    if (filename.size() <= extension.size())
+        return false;
+
+    string end(filename.substr(filename.size() - extension.size()));
+    for (char& c : end)
+        c = (char)tolower((unsigned char)c);
+    return end == extension;
+}
+
+//*************************************************************************************************
+// Loads a file of compiled SPIR-V code
+bool LoadSpirvFile(const string& filename, vector<uint32_t>& code)
+{
+    string contents;
+    if (!ReadFile(filename, contents))
+    {
+        gError->SetError("Failed to open shader file \"" + filename + "\".");
+        return false;
     }
 
-    //*************************************************************************************************
-    // Reads a string stored in SPIR-V words
-    std::string ReadSpirvString(const uint32_t* words, size_t wordCount)
+    code.resize(contents.size() / sizeof(uint32_t));
+    memcpy(code.data(), contents.data(), code.size() * sizeof(uint32_t));
+
+    if (contents.size() % sizeof(uint32_t) != 0 || code.empty() || code[0] != cSpirvMagicNumber)
     {
-        const char* chars = (const char*)words;
-        return std::string(chars, strnlen(chars, wordCount * sizeof(uint32_t)));
+        gError->SetError("The shader file \"" + filename + "\" does not contain SPIR-V code.");
+        return false;
+    }
+    return true;
+}
+
+//-------------------------------------------------------------------------------------- ShaderIncluder
+
+// Finds the files a shader uses with #include, relative to the folder of the file that includes them
+class ShaderIncluder : public glslang::TShader::Includer
+{
+public:
+    IncludeResult* includeLocal(const char* headerName, const char* includerName, size_t depth) override
+    {
+        // Stop files that include each other
+        if (depth > cMaxDepth)
+            return nullptr;
+
+        string path(includerName);
+        size_t slash = path.find_last_of("/\\");
+        path = (slash == string::npos ? string() : path.substr(0, slash + 1)) + headerName;
+
+        auto code = std::make_unique<string>();
+        if (!ReadGlslFile(path, *code))
+            return nullptr;
+
+        // The result keeps a pointer to the code, which is deleted in releaseInclude
+        string* text = code.release();
+        return new IncludeResult(path, text->data(), text->size(), text);
     }
 
-    //*************************************************************************************************
-    // Finds the input locations the vertex shader uses for each part of the vertex data, using the
-    // semantics (such as POSITION) from the HLSL code. The code must be compiled with -fspv-reflect.
-    bool FindVertexInputs(const std::vector<uint32_t>& code, VertexInputLocations& inputs, std::string& error)
+    // Treat #include <file> the same as #include "file"
+    IncludeResult* includeSystem(const char* headerName, const char* includerName, size_t depth) override
     {
-        std::vector<SpirvInstruction> instructions;
-        if (!GetInstructions(code, instructions))
-        {
-            error = "The compiled shader code is not valid.";
-            return false;
-        }
-
-        std::vector<uint32_t> inputVariables;
-        std::vector<std::pair<uint32_t, uint32_t>> locations;
-        std::vector<std::pair<uint32_t, std::string>> semantics;
-        for (const SpirvInstruction& instruction : instructions)
-        {
-            const uint32_t* words = &code[instruction.start];
-            if (instruction.opcode == spv::OpDecorate && instruction.wordCount >= 4 && words[2] == spv::DecorationLocation)
-                locations.push_back({ words[1], words[3] });
-            else if (instruction.opcode == spv::OpDecorateString && instruction.wordCount >= 4 &&
-                words[2] == spv::DecorationUserSemantic)
-                semantics.push_back({ words[1], ReadSpirvString(&words[3], instruction.wordCount - 3) });
-            else if (instruction.opcode == spv::OpVariable && instruction.wordCount >= 4 && words[3] == spv::StorageClassInput)
-                inputVariables.push_back(words[2]);
-        }
-
-        inputs = { -1, -1, -1 };
-        for (uint32_t variable : inputVariables)
-        {
-            int location = -1;
-            for (auto& [id, value] : locations)
-            {
-                if (id == variable)
-                    location = (int)value;
-            }
-            // Built-in inputs (like SV_VertexID) don't have a location
-            if (location < 0)
-                continue;
-
-            std::string semantic;
-            for (auto& [id, value] : semantics)
-            {
-                if (id == variable)
-                    semantic = value;
-            }
-
-            // Compare without case or index numbers (COLOR0 is the same as COLOR)
-            std::string name = semantic;
-            for (char& c : name)
-                c = (char)toupper((unsigned char)c);
-            while (!name.empty() && isdigit((unsigned char)name.back()))
-                name.pop_back();
-
-            if (name == "POSITION")
-                inputs.position = location;
-            else if (name == "COLOR")
-                inputs.color = location;
-            else if (name == "TEX" || name == "TEXCOORD")
-                inputs.texCoord = location;
-            else
-            {
-                error = "The vertex shader has an input with semantic \"" + semantic +
-                    "\". The vertex shader inputs must use the semantics POSITION, COLOR, and TEX.";
-                return false;
-            }
-        }
-
-        return true;
+        return includeLocal(headerName, includerName, depth);
     }
 
-    //*************************************************************************************************
-    // Loads a file of compiled SPIR-V code
-    bool LoadSpirvFile(std::string_view filename, std::vector<uint32_t>& code)
+    void releaseInclude(IncludeResult* result) override
     {
-        std::ifstream file(std::string(filename), std::ios::binary | std::ios::ate);
-        if (!file)
-        {
-            gError->SetError("Failed to open shader file \"" + std::string(filename) + "\".");
-            return false;
-        }
-
-        size_t size = (size_t)file.tellg();
-        code.resize(size / sizeof(uint32_t));
-        file.seekg(0);
-        file.read((char*)code.data(), code.size() * sizeof(uint32_t));
-
-        if (size % sizeof(uint32_t) != 0 || code.empty() || code[0] != spv::MagicNumber)
-        {
-            gError->SetError("The shader file \"" + std::string(filename) + "\" does not contain SPIR-V code.");
-            return false;
-        }
-        return true;
+        if (result)
+            delete (string*)result->userData;
+        delete result;
     }
 
-    //*************************************************************************************************
-    bool IsSpirvFile(std::string_view filename)
-    {
-        if (filename.size() <= 4)
-            return false;
-        std::string extension(filename.substr(filename.size() - 4));
-        for (char& c : extension)
-            c = (char)tolower((unsigned char)c);
-        return extension == ".spv";
-    }
-
-    //*************************************************************************************************
-    template <typename T>
-    void SafeRelease(T*& object)
-    {
-        if (object)
-            object->Release();
-        object = nullptr;
-    }
-
-    //*************************************************************************************************
-    // Converts UTF-8 text to a wide string, which is what the DXC functions use
-    std::wstring Widen(std::string_view text)
-    {
-#if defined(_WIN32)
-        int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), nullptr, 0);
-        std::wstring wide(length, L'\0');
-        MultiByteToWideChar(CP_UTF8, 0, text.data(), (int)text.size(), wide.data(), length);
-        return wide;
-#else
-        // wchar_t is 32 bits on Linux and macOS, so each character is one code point
-        std::wstring wide;
-        for (size_t i = 0; i < text.size();)
-        {
-            unsigned char c = (unsigned char)text[i];
-            size_t extra = c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
-            uint32_t codePoint = extra == 3 ? (c & 0x07) : extra == 2 ? (c & 0x0F) : extra == 1 ? (c & 0x1F) : c;
-            for (size_t j = 1; j <= extra && i + j < text.size(); ++j)
-                codePoint = (codePoint << 6) | ((unsigned char)text[i + j] & 0x3F);
-            wide.push_back((wchar_t)codePoint);
-            i += extra + 1;
-        }
-        return wide;
-#endif
-    }
-
-    //*************************************************************************************************
-    // The name of the DXC library on each platform
-#if defined(_WIN32)
-    constexpr const char* DxcLibraryName = "dxcompiler.dll";
-#elif defined(__APPLE__)
-    constexpr const char* DxcLibraryName = "libdxcompiler.dylib";
-#else
-    constexpr const char* DxcLibraryName = "libdxcompiler.so";
-#endif
-
-    //*************************************************************************************************
-    // Loads the DXC library, returning null if it couldn't be found
-    void* LoadDxcLibrary()
-    {
-#if defined(_WIN32)
-        return LoadLibraryA(DxcLibraryName);
-#else
-        // First look in the same folder as the DGL library (like Windows does with the program's folder)
-        Dl_info info{};
-        if (dladdr((void*)&LoadDxcLibrary, &info) && info.dli_fname)
-        {
-            std::string path(info.dli_fname);
-            size_t slash = path.find_last_of('/');
-            path = (slash == std::string::npos ? std::string() : path.substr(0, slash + 1)) + DxcLibraryName;
-            if (void* library = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL))
-                return library;
-        }
-        // Then use the normal library search paths (such as the Vulkan SDK's lib folder)
-        return dlopen(DxcLibraryName, RTLD_NOW | RTLD_LOCAL);
-#endif
-    }
-
-    //*************************************************************************************************
-    void* GetLibraryFunction(void* library, const char* name)
-    {
-#if defined(_WIN32)
-        return (void*)GetProcAddress((HMODULE)library, name);
-#else
-        return dlsym(library, name);
-#endif
-    }
-
-    //*************************************************************************************************
-    void FreeDxcLibrary(void* library)
-    {
-#if defined(_WIN32)
-        FreeLibrary((HMODULE)library);
-#else
-        dlclose(library);
-#endif
-    }
+private:
+    static constexpr size_t cMaxDepth{ 32 };
+};
 
 } // namespace
 
 //---------------------------------------------------------------------------------- ShaderCompiler
 
-// The DXC shader compiler
+// Compiles GLSL to SPIR-V using the glslang library, which is part of the DGL library
 class ShaderCompiler
 {
 public:
-    ShaderCompiler() = default;
+    ShaderCompiler() { glslang::InitializeProcess(); }
+    ~ShaderCompiler() { glslang::FinalizeProcess(); }
     ShaderCompiler(const ShaderCompiler&) = delete;
     ShaderCompiler& operator=(const ShaderCompiler&) = delete;
-    ~ShaderCompiler();
 
-    // Loads dxcompiler.dll and creates the compiler. Returns false if there was an error.
-    bool Initialize();
-
-    // Compiles an HLSL file to SPIR-V. The entry function must be called "main".
-    bool Compile(std::string_view filename, const wchar_t* profile, bool reflect, std::vector<uint32_t>& code);
-
-private:
-    void* mLibrary{ nullptr };
-    IDxcUtils* mUtils{ nullptr };
-    IDxcCompiler3* mCompiler{ nullptr };
-    IDxcIncludeHandler* mIncludeHandler{ nullptr };
+    // Compiles a GLSL file to SPIR-V. Returns false if there was an error (and sets the error message).
+    bool Compile(const string& filename, ShaderStage stage, vector<uint32_t>& code);
 };
 
 //*************************************************************************************************
-ShaderCompiler::~ShaderCompiler()
+bool ShaderCompiler::Compile(const string& filename, ShaderStage stage, vector<uint32_t>& code)
 {
-    SafeRelease(mIncludeHandler);
-    SafeRelease(mCompiler);
-    SafeRelease(mUtils);
-    if (mLibrary)
-        FreeDxcLibrary(mLibrary);
-}
-
-//*************************************************************************************************
-bool ShaderCompiler::Initialize()
-{
-    mLibrary = LoadDxcLibrary();
-    if (!mLibrary)
+    string source;
+    if (!ReadGlslFile(filename, source))
     {
-        gError->SetError(std::string("Couldn't load ") + DxcLibraryName + ", which is needed to compile "
-            "HLSL shaders. Make sure it is in the same folder as the DGL library.");
+        gError->SetError("Failed to open shader file \"" + filename + "\".");
         return false;
     }
 
-    auto createInstance = (DxcCreateInstanceProc)GetLibraryFunction(mLibrary, "DxcCreateInstance");
-    if (!createInstance ||
-        FAILED(createInstance(CLSID_DxcUtils, __uuidof(IDxcUtils), (void**)&mUtils)) ||
-        FAILED(createInstance(CLSID_DxcCompiler, __uuidof(IDxcCompiler3), (void**)&mCompiler)) ||
-        FAILED(mUtils->CreateDefaultIncludeHandler(&mIncludeHandler)))
+    EShLanguage language = stage == ShaderStage::Vertex ? EShLangVertex : EShLangFragment;
+    // The GLSL version to use if the file doesn't have a #version line
+    constexpr int cDefaultVersion = 450;
+    constexpr EShMessages cMessages = (EShMessages)(EShMsgSpvRules | EShMsgVulkanRules);
+
+    glslang::TShader shader(language);
+    const char* text = source.data();
+    int length = (int)source.size();
+    const char* name = filename.c_str();
+    shader.setStringsWithLengthsAndNames(&text, &length, &name, 1);
+    // Allow #include without the shader needing to turn it on
+    shader.setPreamble("#extension GL_GOOGLE_include_directive : enable\n");
+    shader.setEnvInput(glslang::EShSourceGlsl, language, glslang::EShClientVulkan, 100);
+    shader.setEnvClient(glslang::EShClientVulkan, glslang::EShTargetVulkan_1_3);
+    shader.setEnvTarget(glslang::EShTargetSpv, glslang::EShTargetSpv_1_6);
+
+    ShaderIncluder includer;
+    if (!shader.parse(GetDefaultResources(), cDefaultVersion, false, cMessages, includer))
     {
-        gError->SetError("Problem creating the DXC shader compiler.");
+        gError->SetError("Failed to compile shader file \"" + filename + "\".\n" + shader.getInfoLog());
+        return false;
+    }
+
+    glslang::TProgram program;
+    program.addShader(&shader);
+    if (!program.link(cMessages))
+    {
+        gError->SetError("Failed to compile shader file \"" + filename + "\".\n" + program.getInfoLog());
+        return false;
+    }
+
+    // Compiling can succeed but still have warnings
+    if (shader.getInfoLog()[0] != '\0')
+        fprintf(stderr, "Warnings from compiling shader file \"%s\":\n%s\n", filename.c_str(), shader.getInfoLog());
+
+    glslang::SpvOptions options;
+    options.disableOptimizer = true; // The graphics driver optimizes shaders
+    code.clear();
+    glslang::GlslangToSpv(*program.getIntermediate(language), code, &options);
+    if (code.empty())
+    {
+        gError->SetError("Failed to compile shader file \"" + filename + "\".");
         return false;
     }
 
     return true;
-}
-
-//*************************************************************************************************
-bool ShaderCompiler::Compile(std::string_view filename, const wchar_t* profile, bool reflect,
-    std::vector<uint32_t>& code)
-{
-    std::string name(filename);
-    std::wstring wideName = Widen(filename);
-
-    IDxcBlobEncoding* source = nullptr;
-    HRESULT hr = mUtils->LoadFile(wideName.c_str(), nullptr, &source);
-    if (FAILED(hr))
-    {
-        gError->SetError("Failed to open shader file \"" + name + "\". ", hr);
-        return false;
-    }
-    DxcBuffer buffer{ source->GetBufferPointer(), source->GetBufferSize(), DXC_CP_ACP };
-
-    // #include files are found relative to the shader's folder
-    std::wstring folder = L".";
-    size_t slash = wideName.find_last_of(L"/\\");
-    if (slash != std::wstring::npos)
-        folder = wideName.substr(0, slash);
-
-    // The bindings match DGL's descriptor layout: the constant buffer (b0) is binding 0, the texture (t0)
-    // is binding 1, and the sampler (s0) is binding 2. The constant buffer uses the same memory layout
-    // as D3D, and HLSL 2018 rules are used for compatibility with shaders written for D3D11.
-    std::vector<const wchar_t*> args = {
-        wideName.c_str(),
-        L"-E", L"main",
-        L"-T", profile,
-        L"-spirv",
-        L"-fspv-target-env=vulkan1.3",
-        L"-HV", L"2018",
-        L"-fvk-use-dx-layout",
-        L"-fvk-auto-shift-bindings",
-        L"-fvk-b-shift", L"0", L"0",
-        L"-fvk-t-shift", L"1", L"0",
-        L"-fvk-s-shift", L"2", L"0",
-        L"-I", folder.c_str()
-    };
-    // Adds the HLSL semantics to the code, so the vertex inputs can be matched to the vertex data
-    if (reflect)
-        args.push_back(L"-fspv-reflect");
-
-    IDxcResult* result = nullptr;
-    hr = mCompiler->Compile(&buffer, args.data(), (UINT32)args.size(), mIncludeHandler,
-        __uuidof(IDxcResult), (void**)&result);
-    SafeRelease(source);
-
-    HRESULT status = hr;
-    if (SUCCEEDED(hr))
-        result->GetStatus(&status);
-
-    std::string messages;
-    IDxcBlobUtf8* errors = nullptr;
-    if (result && SUCCEEDED(result->GetOutput(DXC_OUT_ERRORS, __uuidof(IDxcBlobUtf8), (void**)&errors, nullptr)) &&
-        errors && errors->GetStringLength() > 0)
-        messages = errors->GetStringPointer();
-    SafeRelease(errors);
-
-    if (FAILED(status))
-    {
-        if (messages.empty())
-            gError->SetError("Failed to compile shader file \"" + name + "\". ", status);
-        else
-            gError->SetError("Failed to compile shader file \"" + name + "\". " + messages);
-        SafeRelease(result);
-        return false;
-    }
-
-    if (!messages.empty() && !reflect)
-        fprintf(stderr, "Warnings from compiling shader file \"%s\":\n%s\n", name.c_str(), messages.c_str());
-
-    IDxcBlob* object = nullptr;
-    result->GetOutput(DXC_OUT_OBJECT, __uuidof(IDxcBlob), (void**)&object, nullptr);
-    if (object)
-    {
-        code.resize(object->GetBufferSize() / sizeof(uint32_t));
-        memcpy(code.data(), object->GetBufferPointer(), code.size() * sizeof(uint32_t));
-    }
-    SafeRelease(object);
-    SafeRelease(result);
-
-    return !code.empty();
 }
 
 } // namespace DGL
@@ -426,9 +239,9 @@ using namespace DGL;
 //*************************************************************************************************
 ShaderBase::~ShaderBase()
 {
-// The renderer destroys the module (and any pipelines using it) once the GPU is no longer using them
-if (module)
-    gGraphics->Renderer.DestroyShaderModule(module);
+    // The renderer destroys the module (and any pipelines using it) once the GPU is no longer using them
+    if (module)
+        gGraphics->Renderer.DestroyShaderModule(module);
 }
 
 namespace DGL
@@ -461,30 +274,36 @@ void ShaderManager::ShutDown()
 }
 
 //*************************************************************************************************
-bool ShaderManager::CompileHlsl(std::string_view filename, const wchar_t* profile, bool reflect,
-    std::vector<uint32_t>& code)
+VkShaderModule ShaderManager::LoadModule(const string& filename, ShaderStage stage)
 {
-    if (!mCompiler)
+    vector<uint32_t> code;
+    if (HasExtension(filename, ".spv"))
     {
-        auto compiler = std::make_unique<ShaderCompiler>();
-        if (!compiler->Initialize())
-            return false;
-        mCompiler = std::move(compiler);
+        if (!LoadSpirvFile(filename, code))
+            return VK_NULL_HANDLE;
+    }
+    else if (HasExtension(filename, ".hlsl"))
+    {
+        gError->SetError("Can't load shader file \"" + filename + "\". DGL uses GLSL shaders, not HLSL. "
+            "Rewrite the shader in GLSL, or compile it to a SPIR-V (.spv) file.");
+        return VK_NULL_HANDLE;
+    }
+    else
+    {
+        if (!mCompiler)
+            mCompiler = std::make_unique<ShaderCompiler>();
+        if (!mCompiler->Compile(filename, stage, code))
+            return VK_NULL_HANDLE;
     }
 
-    return mCompiler->Compile(filename, profile, reflect, code);
+    return gGraphics->Renderer.CreateShaderModule(code);
 }
 
 //*************************************************************************************************
 std::unique_ptr<DGL_PixelShader> ShaderManager::LoadPixelShader(std::string_view filename)
 {
-    std::vector<uint32_t> code;
-    bool loaded = IsSpirvFile(filename) ? LoadSpirvFile(filename, code) : CompileHlsl(filename, L"ps_6_0", false, code);
-    if (!loaded)
-        return nullptr;
-
     auto shader = std::make_unique<DGL_PixelShader>(filename);
-    shader->module = gGraphics->Renderer.CreateShaderModule(code);
+    shader->module = LoadModule(shader->filename, ShaderStage::Pixel);
     if (!shader->module)
         return nullptr;
 
@@ -494,38 +313,8 @@ std::unique_ptr<DGL_PixelShader> ShaderManager::LoadPixelShader(std::string_view
 //*************************************************************************************************
 std::unique_ptr<DGL_VertexShader> ShaderManager::LoadVertexShader(std::string_view filename)
 {
-    std::vector<uint32_t> code;
-    // Compiled SPIR-V files must use input locations 0, 1, and 2 for the position, color, and texture
-    // coordinates (which is what DXC does when they are declared in that order)
-    VertexInputLocations inputs;
-
-    if (IsSpirvFile(filename))
-    {
-        if (!LoadSpirvFile(filename, code))
-            return nullptr;
-    }
-    else
-    {
-        // Compile once with the HLSL semantics to find the input locations, then again without them
-        // (the semantics need extensions that aren't needed to run the shader)
-        std::vector<uint32_t> reflectionCode;
-        if (!CompileHlsl(filename, L"vs_6_0", true, reflectionCode))
-            return nullptr;
-
-        std::string error;
-        if (!FindVertexInputs(reflectionCode, inputs, error))
-        {
-            gError->SetError("Problem with vertex shader file \"" + std::string(filename) + "\". " + error);
-            return nullptr;
-        }
-
-        if (!CompileHlsl(filename, L"vs_6_0", false, code))
-            return nullptr;
-    }
-
     auto shader = std::make_unique<DGL_VertexShader>(filename);
-    shader->inputs = inputs;
-    shader->module = gGraphics->Renderer.CreateShaderModule(code);
+    shader->module = LoadModule(shader->filename, ShaderStage::Vertex);
     if (!shader->module)
         return nullptr;
 
@@ -570,4 +359,4 @@ const DGL_VertexShader* ShaderManager::GetCurrentVertexShader() const
     return mCurrentVertexShaderMode == DGL_VSM_CUSTOM ? mVertexCustomShader : mVertexShader.get();
 }
 
-}   // namespace DGL
+} // namespace DGL

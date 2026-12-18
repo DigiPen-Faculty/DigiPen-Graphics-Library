@@ -460,6 +460,7 @@ bool VulkanRenderer::ChooseDevice()
             vkGetPhysicalDeviceFeatures2(device, supported.Link(hasLineExtension));
             if (!supported.features13.dynamicRendering || !supported.features13.synchronization2 ||
                 !supported.features13.shaderDemoteToHelperInvocation ||
+                !supported.features13.shaderTerminateInvocation ||
                 !supported.features12.samplerMirrorClampToEdge || !supported.features12.timelineSemaphore)
                 reason = "is missing required features";
         }
@@ -539,7 +540,9 @@ bool VulkanRenderer::CreateDevice()
     enabled.features12.timelineSemaphore = VK_TRUE;
     enabled.features13.dynamicRendering = VK_TRUE;
     enabled.features13.synchronization2 = VK_TRUE;
-    // Needed for clip() and discard in HLSL pixel shaders
+    // Needed for discard in GLSL pixel shaders
+    enabled.features13.shaderTerminateInvocation = VK_TRUE;
+    // Needed for clip() and discard in pixel shaders compiled from HLSL
     enabled.features13.shaderDemoteToHelperInvocation = VK_TRUE;
     enabled.lineRasterization.bresenhamLines = VK_TRUE;
 
@@ -1162,7 +1165,7 @@ void VulkanRenderer::DrawMesh(const DGL_Mesh& mesh, DGL_DrawMode mode, const Gpu
     key.blendMode = mBlendMode;
     key.drawMode = mode;
     key.format = renderTarget ? renderTarget->format : mSwapchainFormat;
-    VkPipeline pipeline = GetPipeline(key, vertexShader);
+    VkPipeline pipeline = GetPipeline(key);
     if (!pipeline)
         return;
     if (pipeline != mBoundPipeline)
@@ -1512,7 +1515,7 @@ void VulkanRenderer::EndRendering()
 }
 
 //*************************************************************************************************
-VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, const DGL_VertexShader& vertexShader)
+VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key)
 {
     auto found = mPipelines.find(key);
     if (found != mPipelines.end())
@@ -1528,24 +1531,19 @@ VkPipeline VulkanRenderer::GetPipeline(const PipelineKey& key, const DGL_VertexS
     stages[1].module = key.pixelShader;
     stages[1].pName = "main";
 
-    // The vertex data layout, matched to the inputs the vertex shader uses
+    // The vertex data layout. These are the locations that every vertex shader must use.
     VkVertexInputBindingDescription binding{ 0, sizeof(VertexData), VK_VERTEX_INPUT_RATE_VERTEX };
-    std::vector<VkVertexInputAttributeDescription> attributes;
-    if (vertexShader.inputs.position >= 0)
-        attributes.push_back({ (uint32_t)vertexShader.inputs.position, 0, VK_FORMAT_R32G32_SFLOAT,
-            (uint32_t)offsetof(VertexData, mPosition) });
-    if (vertexShader.inputs.color >= 0)
-        attributes.push_back({ (uint32_t)vertexShader.inputs.color, 0, VK_FORMAT_R32G32B32A32_SFLOAT,
-            (uint32_t)offsetof(VertexData, mColor) });
-    if (vertexShader.inputs.texCoord >= 0)
-        attributes.push_back({ (uint32_t)vertexShader.inputs.texCoord, 0, VK_FORMAT_R32G32_SFLOAT,
-            (uint32_t)offsetof(VertexData, mTexCoord) });
+    VkVertexInputAttributeDescription attributes[] = {
+        { 0, 0, VK_FORMAT_R32G32_SFLOAT, (uint32_t)offsetof(VertexData, mPosition) },
+        { 1, 0, VK_FORMAT_R32G32B32A32_SFLOAT, (uint32_t)offsetof(VertexData, mColor) },
+        { 2, 0, VK_FORMAT_R32G32_SFLOAT, (uint32_t)offsetof(VertexData, mTexCoord) },
+    };
 
     VkPipelineVertexInputStateCreateInfo vertexInput{ VK_STRUCTURE_TYPE_PIPELINE_VERTEX_INPUT_STATE_CREATE_INFO };
     vertexInput.vertexBindingDescriptionCount = 1;
     vertexInput.pVertexBindingDescriptions = &binding;
-    vertexInput.vertexAttributeDescriptionCount = (uint32_t)attributes.size();
-    vertexInput.pVertexAttributeDescriptions = attributes.data();
+    vertexInput.vertexAttributeDescriptionCount = (uint32_t)std::size(attributes);
+    vertexInput.pVertexAttributeDescriptions = attributes;
 
     VkPipelineInputAssemblyStateCreateInfo inputAssembly{ VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO };
     inputAssembly.topology = GetTopology(key.drawMode);

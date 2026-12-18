@@ -113,19 +113,8 @@ typedef struct DGL_PixelShader : ShaderBase
     using ShaderBase::ShaderBase;
 } DGL_PixelShader;
 
-// The vertex shader input locations for each part of the vertex data (-1 if the shader doesn't use it)
-typedef struct VertexInputLocations
-{
-    int position{ 0 };
-    int color{ 1 };
-    int texCoord{ 2 };
-} VertexInputLocations;
-
 // A vertex shader
 typedef struct DGL_VertexShader : ShaderBase
 {
     using ShaderBase::ShaderBase;
-
-    // Where the shader expects each part of the vertex data
-    VertexInputLocations inputs;
 } DGL_VertexShader;

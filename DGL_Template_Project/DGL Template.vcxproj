@@ -72,25 +72,25 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
   </PropertyGroup>

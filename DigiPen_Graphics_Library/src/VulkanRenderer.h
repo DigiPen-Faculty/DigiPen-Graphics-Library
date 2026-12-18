@@ -171,7 +171,7 @@ private:
     void EndRendering();
 
     // Returns a pipeline for the key, creating it if needed
-    VkPipeline GetPipeline(const PipelineKey& key, const DGL_VertexShader& vertexShader);
+    VkPipeline GetPipeline(const PipelineKey& key);
 
     // Gets space for the constant buffer data in the current frame's memory
     bool AllocateUniformData(VkBuffer& buffer, VkDeviceSize& offset);

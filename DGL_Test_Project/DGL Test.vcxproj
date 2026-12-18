@@ -73,28 +73,28 @@
   <PropertyGroup Label="UserMacros" />
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <LibraryPath>$(ProjectDir)..\DGL\lib\$(Platform)\;$(LibraryPath)</LibraryPath>
-    <ExternalIncludePath>$(ProjectDir)..\DGL\inc;$(ExternalIncludePath)</ExternalIncludePath>
+    <IncludePath>$(ProjectDir)..\DGL\inc;$(IncludePath)</IncludePath>
     <OutDir>$(ProjectDir)\$(Platform)\</OutDir>
     <IntDir>$(ProjectDir)\$(Platform)\$(Configuration)\</IntDir>
     <LocalDebuggerWorkingDirectory>$(ProjectDir)</LocalDebuggerWorkingDirectory>
@@ -194,8 +194,8 @@
     <ClCompile Include="main.cpp" />
   </ItemGroup>
   <ItemGroup>
-    <None Include="shaders\PixelShader.hlsl" />
-    <None Include="shaders\VertexShader.hlsl" />
+    <None Include="shaders\PixelShader.frag" />
+    <None Include="shaders\VertexShader.vert" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\DigiPen_Graphics_Library\DigiPen Graphics Library.vcxproj">

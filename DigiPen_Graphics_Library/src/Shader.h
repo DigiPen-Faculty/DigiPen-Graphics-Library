@@ -16,12 +16,19 @@
 namespace DGL
 {
 
-// Compiles HLSL to SPIR-V with DXC (defined in Shader.cpp, since it uses the DXC headers)
+// Compiles GLSL to SPIR-V with glslang (defined in Shader.cpp, since it uses the glslang headers)
 class ShaderCompiler;
+
+// The types of shaders that can be loaded
+enum class ShaderStage
+{
+    Vertex,
+    Pixel,
+};
 
 //----------------------------------------------------------------------------------- ShaderManager
 
-// Loads HLSL shader files, compiling them to SPIR-V with the DXC compiler.
+// Loads GLSL shader files, compiling them to SPIR-V with glslang.
 // Files ending in ".spv" are loaded as already-compiled SPIR-V.
 class ShaderManager
 {
@@ -56,8 +63,9 @@ public:
     DGL_VertexShaderMode mCurrentVertexShaderMode{ DGL_VSM_DEFAULT };
 
 private:
-    // Compiles an HLSL file, creating the compiler the first time
-    bool CompileHlsl(string_view filename, const wchar_t* profile, bool reflect, vector<uint32_t>& code);
+    // Loads a shader file and creates the Vulkan shader module for it. Returns null if there was an
+    // error (and sets the error message).
+    VkShaderModule LoadModule(const string& filename, ShaderStage stage);
 
     // The default shaders
     unique_ptr<DGL_PixelShader> mPixelShader;
@@ -65,8 +73,8 @@ private:
     // The current custom shaders that a user gives us
     const DGL_PixelShader* mPixelCustomShader{ nullptr };
     const DGL_VertexShader* mVertexCustomShader{ nullptr };
-    // Created the first time an HLSL file is compiled, so programs that only use .spv files
-    // don't need dxcompiler.dll
+    // Created the first time a GLSL file is compiled, since programs that only use .spv files
+    // don't need it
     unique_ptr<ShaderCompiler> mCompiler;
 };
 
