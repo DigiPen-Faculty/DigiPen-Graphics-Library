@@ -3,7 +3,7 @@
 // author:  Andy Ellinger
 // brief:   Header for mesh functionality
 //
-// Copyright © 2026 DigiPen, All rights reserved.
+// Copyright Â© 2026 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #pragma once

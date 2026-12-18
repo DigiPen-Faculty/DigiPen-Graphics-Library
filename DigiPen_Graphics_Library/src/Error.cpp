@@ -3,7 +3,7 @@
 // author:  Andy Ellinger
 // brief:   Handler for error messages
 //
-// Copyright © 2022 DigiPen, All rights reserved.
+// Copyright Â© 2022 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #include "Error.h"
@@ -11,7 +11,6 @@
 #include "DGL.h"
 #include <iostream>
 #include <sstream>
-#include <cstdio>
 
 #if defined(_WIN32)
 #include <Windows.h>
@@ -56,40 +55,6 @@ static bool IsDebuggerAttached()
 }
 #endif
 
-//*************************************************************************************************
-static string GetMessageFromHresult(long hr)
-{
-#if !defined(_WIN32)
-    // There are no system error descriptions for HRESULT values outside of Windows
-    char fullMessage[32];
-    snprintf(fullMessage, sizeof(fullMessage), "Error 0x%08lx", (unsigned long)hr);
-    return string(fullMessage);
-#else
-    if (HRESULT_FACILITY(hr) == FACILITY_WINDOWS)
-        hr = HRESULT_CODE(hr);
-    TCHAR* errorMessage;
-    char fullMessage[100];
-
-    if (FormatMessage(
-        FORMAT_MESSAGE_ALLOCATE_BUFFER | FORMAT_MESSAGE_FROM_SYSTEM,
-        nullptr,
-        hr,
-        MAKELANGID(LANG_NEUTRAL, SUBLANG_DEFAULT),
-        (LPTSTR)&errorMessage,
-        0,
-        nullptr) != 0)
-    {
-        snprintf(fullMessage, 100, "Error 0x%08x: %s", hr, errorMessage);
-
-        LocalFree(errorMessage);
-    }
-    else
-        snprintf(fullMessage, 100, "Error 0x%08x", hr);
-
-    return string(fullMessage);
-#endif
-}
-
 //------------------------------------------------------------------------------------ ErrorHandler
 
 //*************************************************************************************************
@@ -102,14 +67,6 @@ ErrorHandler::ErrorHandler()
 const char* ErrorHandler::GetLastError() const
 {
     return mLastError.c_str();
-}
-
-//*************************************************************************************************
-void ErrorHandler::SetError(string_view text, long hr)
-{
-    string newText(text);
-    newText += GetMessageFromHresult(hr);
-    SetError(newText);
 }
 
 //*************************************************************************************************

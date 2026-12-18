@@ -3,7 +3,7 @@
 // author:  Andy Ellinger
 // brief:   Graphics system
 //
-// Copyright © 2026 DigiPen, All rights reserved.
+// Copyright Â© 2026 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #pragma once

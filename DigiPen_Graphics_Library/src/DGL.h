@@ -5,7 +5,7 @@
 //          v2.0.0
 //          Documentation: https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki 
 //
-// Copyright © 2026 DigiPen, All rights reserved.
+// Copyright Â© 2026 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #pragma once
@@ -85,11 +85,11 @@ typedef struct DGL_SysInitInfo
 
     // This is the name of the default pixel shader file to use. It must exist in the folder
     // specified in "defaultShaderPath"
-    const char* defaultPixelShader{ "PixelShader.hlsl" };
+    const char* defaultPixelShader{ "PixelShader.frag" };
 
     // This is the name of the default vertex shader file to use. It must exist in the folder
     // specified in "defaultShaderPath"
-    const char* defaultVertexShader{ "VertexShader.hlsl" };
+    const char* defaultVertexShader{ "VertexShader.vert" };
 
     // This is the relative path to the folder where the default shader files are located.
     const char* defaultShaderPath{ "shaders/" };
@@ -381,10 +381,12 @@ DGL_API void DGL_Graphics_SetTexture(const DGL_Texture* texture);
 // *** Shaders ************************************************************************************
 
 // Loads a pixel shader with the provided name and path into memory.
+// This can be a GLSL file, or a file of compiled SPIR-V code with the extension .spv.
 // Returns a pointer to the new pixel shader instance
 DGL_API DGL_PixelShader* DGL_Graphics_LoadPixelShader(const char* filename);
 
 // Loads a vertex shader with the provided name and path into memory.
+// This can be a GLSL file, or a file of compiled SPIR-V code with the extension .spv.
 // Returns a pointer to the new vertex shader instance
 DGL_API DGL_VertexShader* DGL_Graphics_LoadVertexShader(const char* filename);
 

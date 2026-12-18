@@ -3,7 +3,7 @@
 // author:  Andy Ellinger
 // brief:   Windows system
 //
-// Copyright © 2022 DigiPen, All rights reserved.
+// Copyright Â© 2022 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #include "WindowSystem.h"

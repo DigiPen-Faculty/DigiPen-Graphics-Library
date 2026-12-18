@@ -3,7 +3,7 @@
 // author:  Andy Ellinger
 // brief:   Handler for error messages
 //
-// Copyright © 2022 DigiPen, All rights reserved.
+// Copyright Â© 2022 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #pragma once
@@ -23,9 +23,6 @@ public:
 
     // Returns the current error string
     const char* GetLastError() const;
-
-    // Creates the error string including the error number
-    void SetError(string_view text, long hr);
 
     // Sets the current error string
     void SetError(string_view text);

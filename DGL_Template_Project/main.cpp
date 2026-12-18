@@ -3,7 +3,7 @@
 // author:  
 // brief:   
 //
-// Copyright © 2022 DigiPen, All rights reserved.
+// Copyright Â© 2022 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #include "DGL.h"
