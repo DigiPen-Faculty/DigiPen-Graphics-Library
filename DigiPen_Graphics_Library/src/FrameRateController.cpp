@@ -1,29 +1,79 @@
 //-------------------------------------------------------------------------------------------------
 // file:    FrameRateController.cpp
-// author:  Andy Ellinger, Justin Chambers
+// author:  Andy Ellinger
 // brief:   Functionality for frame rate control
 //
-// Copyright © 2022 DigiPen, All rights reserved.
+// Copyright © 2026 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #include "FrameRateController.h"
-
-#include "DGL.h"
+#include <algorithm>
 #include <thread>
-#include <chrono>
+
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+
+// This is missing from older versions of the Windows SDK
+#ifndef CREATE_WAITABLE_TIMER_HIGH_RESOLUTION
+#define CREATE_WAITABLE_TIMER_HIGH_RESOLUTION 0x00000002
+#endif
+#endif
+
+#if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
+#include <immintrin.h>
+#elif defined(_MSC_VER)
+#include <intrin.h>
+#endif
 
 namespace DGL
 {
 
+//*************************************************************************************************
+// CPU-specific busy wait
+static inline void CpuPause()
+{
+#if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
+    _mm_pause();
+#elif defined(_MSC_VER)
+    __yield();
+#elif defined(__aarch64__) || defined(__arm__)
+    __asm__ __volatile__("yield");
+#endif
+}
+
+
 //----------------------------------------------------------------------------- FrameRateController
+
+FrameRateController::~FrameRateController()
+{
+#ifdef _WIN32
+    if (mTimer)
+        CloseHandle(mTimer);
+#endif
+}
 
 //*************************************************************************************************
 void FrameRateController::Initialize(unsigned frameRateMax)
 {
     // Save the max frame rate
     mFrameRateMax = frameRateMax;
-    // Save the current time
-    mPrevFrameTime = DGL_System_GetTime();
+
+#ifdef _WIN32
+    // High resolution timers are accurate to under a millisecond without changing the system-wide
+    // timer resolution, which would affect other processes. They require Windows 10 version 1803,
+    // so if this fails then Sleep will use the standard library instead.
+    if (!mTimer)
+    {
+        mTimer = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+            TIMER_MODIFY_STATE | SYNCHRONIZE);
+    }
+#endif
 
     Reset();
 }
@@ -34,17 +84,22 @@ void FrameRateController::Reset()
     // Reset the frame counter
     mFrameCounter = 0;
 
+    // Restart timing from now
+    mPrevFrameTime = Clock::now();
+    mPrevTargetTime = mPrevFrameTime;
+
     // Check if the max frame rate is not zero
     if (mFrameRateMax)
     {
         // Calculate the delta time and minimum frame time
         mDeltaTime = 1.0 / mFrameRateMax;
-        mFrameTimeMin = 1.0 / mFrameRateMax;
+        mFrameTimeMin = std::chrono::duration_cast<Clock::duration>(
+            std::chrono::duration<double>(mDeltaTime));
     }
     else
     {
         mDeltaTime = 0.0;
-        mFrameTimeMin = 0.0;
+        mFrameTimeMin = Clock::duration::zero();
     }
 }
 
@@ -54,45 +109,31 @@ void FrameRateController::StartFrame()
     // Increase the frame counter
     ++mFrameCounter;
 
-    // Create the variables
-    double timeNow = 0;
-    double currTimeLeft = 0;
-    double prevTimeLeft = 0;
+    Clock::time_point timeNow;
 
-    do
+    if (mFrameRateMax)
     {
-        // Save the current time
-        timeNow = DGL_System_GetTime();
-        // Calculate the difference from the previous frame
-        mDeltaTime = timeNow - mPrevFrameTime;
+        // Schedule this frame from when the previous one should have started, regardless
+        // of when it actually began. Avoids accumulation of small errors 
+        Clock::time_point targetFrameTime = mPrevTargetTime + mFrameTimeMin;
 
-        // Compute remaining microseconds in the frame
-        currTimeLeft = mFrameTimeMin - mDeltaTime;
+        // Wait until the target time
+        WaitUntil(targetFrameTime);
+        timeNow = Clock::now();
 
-        // If our remaining microseconds this frame are greater than the Sleep function's
-        // average margin of error (plus an additional buffer value) then go ahead and Sleep
-        if (currTimeLeft > mAverageSleepCycles + mSleepCyclesBuffer)
-        {
-            // Save the time left
-            prevTimeLeft = currTimeLeft;
+        // If this frame is very late, restart the schedule
+        if (timeNow - targetFrameTime > mFrameTimeMin / cMaxCatchUpDivisor)
+            targetFrameTime = timeNow;
 
-            // Give back cycles to other processes if we don't need them
-            std::this_thread::sleep_for(std::chrono::milliseconds(1)); 
+        // Save the target time
+        mPrevTargetTime = targetFrameTime;
+    }
+    else
+        timeNow = Clock::now();
 
-            // Update the current time and delta time
-            timeNow = DGL_System_GetTime();
-            mDeltaTime = timeNow - mPrevFrameTime;
-
-            // Recompute remaining micros
-            currTimeLeft = mFrameTimeMin - mDeltaTime;
-
-            // Update the average sleep over 16 samples so we maintain awareness of the system's margin of error.
-            mAverageSleepCycles = ((mAverageSleepCycles * 15.0) + 
-                (prevTimeLeft - currTimeLeft)) / 16.0;	// multiply by 15, add new sample, divide by 16
-        }
-
-    } while (mDeltaTime < mFrameTimeMin);
-
+    // Calculate the delta time
+    mDeltaTime = std::chrono::duration<double>(timeNow - mPrevFrameTime).count();
+    // Save the current time
     mPrevFrameTime = timeNow;
 }
 
@@ -106,6 +147,64 @@ double FrameRateController::GetDeltaTime() const
 unsigned FrameRateController::GetFrameCount() const
 {
     return mFrameCounter;
+}
+
+//*************************************************************************************************
+void FrameRateController::WaitUntil(Clock::time_point targetTime)
+{
+    Clock::time_point timeNow = Clock::now();
+
+    // If we're already past the target, just return
+    if (timeNow > targetTime)
+        return;
+
+    // Sleep for less than the whole time because the system usually wakes us up late
+    bool sleptTooLong{ false };
+    Clock::time_point wakeTime = targetTime - mSleepMargin;
+    // Make sure the wake time is in the future
+    if (timeNow < wakeTime)
+    {
+        // Sleep for the difference between the target wake time and the time now
+        Sleep(wakeTime - timeNow);
+
+        timeNow = Clock::now();
+
+        // Check if we overshot the time
+        sleptTooLong = timeNow > targetTime;
+    }
+
+    // Adjust the margin for the next frame.
+    // If there wasn't enough time to sleep, reduce the margin.
+    mSleepMargin = std::max<Clock::duration>(cMarginMin, 
+        std::chrono::duration_cast<Clock::duration>(
+        mSleepMargin * (sleptTooLong ? cMarginGrowth : cMarginDecay)));
+
+    // Busy wait for whatever short time is left.
+    // We don't want to yield because that could lose us too much time.
+    while (Clock::now() < targetTime)
+        CpuPause();
+}
+
+//*************************************************************************************************
+void FrameRateController::Sleep(Clock::duration sleepTime)
+{
+#ifdef _WIN32
+    if (mTimer)
+    {
+        // The timer uses 100 nanosecond units, and negative values are relative to the current time
+        LARGE_INTEGER dueTime;
+        dueTime.QuadPart = -std::max<LONGLONG>(1,
+            std::chrono::duration_cast<std::chrono::nanoseconds>(sleepTime).count() / 100);
+
+        if (SetWaitableTimer(mTimer, &dueTime, 0, nullptr, nullptr, FALSE)
+            && WaitForSingleObject(mTimer, INFINITE) == WAIT_OBJECT_0)
+        {
+            return;
+        }
+    }
+#endif
+
+    std::this_thread::sleep_for(sleepTime);
 }
 
 } // namepspace DGL
