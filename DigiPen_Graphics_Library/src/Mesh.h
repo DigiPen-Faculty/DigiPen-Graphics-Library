@@ -10,8 +10,7 @@
 
 #include "DGL.h"
 #include "InternalTypes.h"
-#include <memory>
-#include <vector>
+#include "CommonIncludes.h"
 
 namespace DGL
 {
@@ -37,13 +36,13 @@ public:
 
     // Creates a mesh from the vertices (indexed, if indices is not null) and stops building.
     // Returns null if there was an error.
-    std::unique_ptr<DGL_Mesh> Finish(const unsigned* indices = nullptr, unsigned indexCount = 0);
+    unique_ptr<DGL_Mesh> Finish(const unsigned* indices = nullptr, unsigned indexCount = 0);
 
     // Stops building without creating a mesh
     void Cancel();
 
 private:
-    std::vector<VertexData> mVertices;
+    vector<VertexData> mVertices;
     bool mStarted{ false };
 };
 

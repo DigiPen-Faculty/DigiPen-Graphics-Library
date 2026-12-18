@@ -7,10 +7,7 @@
 //-------------------------------------------------------------------------------------------------
 
 #include "Camera.h"
-
-#include "DGL.h"
 #include <math.h>
-
 #include "GraphicsSystem.h"
 #include "DGLMath.h"
 #include "WindowSystem.h"

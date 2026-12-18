@@ -58,6 +58,9 @@
     <ClInclude Include="src\Shader.h">
       <Filter>Source Files\Graphics\Vulkan</Filter>
     </ClInclude>
+    <ClInclude Include="src\CommonIncludes.h">
+      <Filter>Source Files\Utility</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="src\Math.cpp">

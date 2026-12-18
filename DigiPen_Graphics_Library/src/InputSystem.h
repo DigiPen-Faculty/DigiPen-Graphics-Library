@@ -9,7 +9,7 @@
 #pragma once
 
 #include "DGL.h"
-#include <array>
+#include "CommonIncludes.h"
 
 namespace DGL
 {
@@ -59,9 +59,9 @@ private:
     // Number of keys in the array. See the DGL_KeyCode enum for all possible values.
     static constexpr int cInputKeyCount{ 256 };
     // Stores the current state of all keys. 
-    std::array<bool, cInputKeyCount> mKeyState{ false };
+    array<bool, cInputKeyCount> mKeyState{ false };
     // Stores the state of all keys on the previous frame. 
-    std::array<bool, cInputKeyCount> mPrevKeyState{ false };
+    array<bool, cInputKeyCount> mPrevKeyState{ false };
     // Stores the position of the mouse pointer on this frame. 
     DGL_Vec2 mMousePos{ 0, 0 };
     // Stores the change in the mouse position from last frame to this frame. 

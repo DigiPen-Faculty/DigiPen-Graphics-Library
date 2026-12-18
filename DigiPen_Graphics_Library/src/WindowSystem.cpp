@@ -7,10 +7,8 @@
 //-------------------------------------------------------------------------------------------------
 
 #include "WindowSystem.h"
-
-#include "DGL.h"
+#include "CommonIncludes.h"
 #include <stdio.h>
-#include <string>
 #include <algorithm>
 
 #define GLFW_INCLUDE_NONE
@@ -163,7 +161,7 @@ void ErrorCallback(int errorCode, const char* description)
         return;
     }
 
-    std::string msg = "GLFW error " + std::to_string(errorCode) + ": " + description;
+    string msg = "GLFW error " + std::to_string(errorCode) + ": " + description;
     gError->SetError(msg);
 }
 
@@ -562,7 +560,7 @@ void WindowSystem::SetWindowIcon(const char* fileName) const
     unsigned char* pixels = stbi_load(fileName, &width, &height, &channels, 4);
     if (!pixels)
     {
-        std::string msg = "Failed to load window icon file \"";
+        string msg = "Failed to load window icon file \"";
         msg += fileName;
         msg += "\": ";
         msg += stbi_failure_reason();

@@ -9,7 +9,7 @@
 #pragma once
 
 #include "DGL.h"
-#include <vector>
+#include "CommonIncludes.h"
 #include "VulkanRenderer.h"
 #include "Camera.h"
 #include "Shader.h"
@@ -103,10 +103,10 @@ private:
     // functionName is the API function, for error messages.
     void Draw(const DGL_Mesh* mesh, DGL_DrawMode mode, const DGL_Texture* renderTexture, const char* functionName);
 
-    std::unordered_map<const DGL_Texture*, std::unique_ptr<DGL_Texture>> mTextures;
-    std::unordered_map<const DGL_Mesh*, std::unique_ptr<DGL_Mesh>> mMeshes;
-    std::unordered_map<const DGL_PixelShader*, std::unique_ptr<DGL_PixelShader>> mPixelShaders;
-    std::unordered_map<const DGL_VertexShader*, std::unique_ptr<DGL_VertexShader>> mVertexShaders;
+    unordered_map<const DGL_Texture*, unique_ptr<DGL_Texture>> mTextures;
+    unordered_map<const DGL_Mesh*, unique_ptr<DGL_Mesh>> mMeshes;
+    unordered_map<const DGL_PixelShader*, unique_ptr<DGL_PixelShader>> mPixelShaders;
+    unordered_map<const DGL_VertexShader*, unique_ptr<DGL_VertexShader>> mVertexShaders;
 
     // The texture to use when drawing the next mesh
     const DGL_Texture* mCurrentTexture{ nullptr };

@@ -9,19 +9,17 @@
 
 #include "DGL.h"
 #include "InternalTypes.h"
+#include "CommonIncludes.h"
 #include <vulkan/vulkan.h>
-#include <vector>
-#include <functional>
-#include <memory>
 
 namespace DGL
 {
 
 namespace Texture
 {
-    std::unique_ptr<DGL_Texture> CreateTexture(const unsigned char* pixels, int width, int height);
-    std::unique_ptr<DGL_Texture> LoadTextureFile(const char* filename);
-    std::unique_ptr<DGL_Texture> CreateRenderTexture(int width, int height);
+    unique_ptr<DGL_Texture> CreateTexture(const unsigned char* pixels, int width, int height);
+    unique_ptr<DGL_Texture> LoadTextureFile(const char* filename);
+    unique_ptr<DGL_Texture> CreateRenderTexture(int width, int height);
 }
 
 //---------------------------------------------------------------------------------- VulkanRenderer
@@ -82,7 +80,7 @@ public:
     VkFormat GetRenderTextureFormat() const;
 
     // Creates a shader module from SPIR-V code
-    VkShaderModule CreateShaderModule(const std::vector<uint32_t>& spirv);
+    VkShaderModule CreateShaderModule(const vector<uint32_t>& spirv);
 
     // Destroys the shader module (and any pipelines using it) once the GPU is no longer using it
     void DestroyShaderModule(VkShaderModule module);
@@ -117,7 +115,7 @@ private:
         // Signaled when the swap chain image is ready to be drawn to
         VkSemaphore imageAvailable{ VK_NULL_HANDLE };
         // Memory for constant buffer data, filled during the frame
-        std::vector<UniformBlock> uniformBlocks;
+        vector<UniformBlock> uniformBlocks;
         size_t uniformBlockIndex{ 0 };
         VkDeviceSize uniformOffset{ 0 };
     };
@@ -126,7 +124,7 @@ private:
     struct PendingDeletion
     {
         uint64_t submitValue{ 0 };
-        std::function<void()> destroy;
+        function<void()> destroy;
     };
 
     // Identifies a pipeline: the shaders and the fixed state
@@ -161,7 +159,7 @@ private:
     void DestroySwapchainObjects();
 
     // Runs the commands recorded by the function immediately, and waits for them to finish
-    bool RunImmediateCommands(const std::function<void(VkCommandBuffer)>& record);
+    bool RunImmediateCommands(const function<void(VkCommandBuffer)>& record);
 
     // Records a layout transition for the image
     void TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
@@ -179,7 +177,7 @@ private:
     bool AllocateUniformData(VkBuffer& buffer, VkDeviceSize& offset);
 
     // Adds an object to be destroyed once the GPU is no longer using it
-    void DestroyLater(std::function<void()> destroy);
+    void DestroyLater(function<void()> destroy);
     // Destroys objects the GPU is no longer using (or all of them, if waitForAll is true)
     void ProcessPendingDeletions(bool waitForAll);
 
@@ -200,10 +198,10 @@ private:
     VkSwapchainKHR mSwapchain{ VK_NULL_HANDLE };
     VkFormat mSwapchainFormat{ VK_FORMAT_UNDEFINED };
     VkExtent2D mSwapchainExtent{ 0, 0 };
-    std::vector<VkImage> mSwapchainImages;
-    std::vector<VkImageView> mSwapchainImageViews;
+    vector<VkImage> mSwapchainImages;
+    vector<VkImageView> mSwapchainImageViews;
     // Signaled when rendering to each swap chain image is finished, so it can be presented
-    std::vector<VkSemaphore> mRenderFinished;
+    vector<VkSemaphore> mRenderFinished;
     bool mSwapchainDirty{ false };
 
     // Frame objects
@@ -216,7 +214,7 @@ private:
     // The number of frames submitted (the value the timeline will reach once the GPU catches up)
     uint64_t mSubmitCount{ 0 };
     // Objects waiting to be destroyed, in order of submitValue
-    std::vector<PendingDeletion> mPendingDeletions;
+    vector<PendingDeletion> mPendingDeletions;
 
     // Command pool for running commands immediately
     VkCommandPool mImmediateCommandPool{ VK_NULL_HANDLE };
@@ -224,7 +222,7 @@ private:
     // Pipeline objects
     VkDescriptorSetLayout mDescriptorSetLayout{ VK_NULL_HANDLE };
     VkPipelineLayout mPipelineLayout{ VK_NULL_HANDLE };
-    std::unordered_map<PipelineKey, VkPipeline, PipelineKeyHash> mPipelines;
+    unordered_map<PipelineKey, VkPipeline, PipelineKeyHash> mPipelines;
     VkFormat mRenderTextureFormat{ VK_FORMAT_R32G32B32A32_SFLOAT };
 
     // Samplers for each sample mode (linear, point) and address mode (wrap, mirror, clamp, mirror once)

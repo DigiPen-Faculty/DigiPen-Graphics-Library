@@ -10,10 +10,8 @@
 
 #include "DGL.h"
 #include "InternalTypes.h"
+#include "CommonIncludes.h"
 #include <cstdint>
-#include <memory>
-#include <string_view>
-#include <vector>
 
 namespace DGL
 {
@@ -38,8 +36,8 @@ public:
     void ShutDown();
 
     // Loads a shader from the file. Returns null if there was an error (and sets the error message).
-    std::unique_ptr<DGL_PixelShader> LoadPixelShader(std::string_view filename);
-    std::unique_ptr<DGL_VertexShader> LoadVertexShader(std::string_view filename);
+    unique_ptr<DGL_PixelShader> LoadPixelShader(string_view filename);
+    unique_ptr<DGL_VertexShader> LoadVertexShader(string_view filename);
 
     // Sets the shaders to use with the custom shader modes
     void SetCustomPixelShader(const DGL_PixelShader* shader);
@@ -59,17 +57,17 @@ public:
 
 private:
     // Compiles an HLSL file, creating the compiler the first time
-    bool CompileHlsl(std::string_view filename, const wchar_t* profile, bool reflect, std::vector<uint32_t>& code);
+    bool CompileHlsl(string_view filename, const wchar_t* profile, bool reflect, vector<uint32_t>& code);
 
     // The default shaders
-    std::unique_ptr<DGL_PixelShader> mPixelShader;
-    std::unique_ptr<DGL_VertexShader> mVertexShader;
+    unique_ptr<DGL_PixelShader> mPixelShader;
+    unique_ptr<DGL_VertexShader> mVertexShader;
     // The current custom shaders that a user gives us
     const DGL_PixelShader* mPixelCustomShader{ nullptr };
     const DGL_VertexShader* mVertexCustomShader{ nullptr };
     // Created the first time an HLSL file is compiled, so programs that only use .spv files
     // don't need dxcompiler.dll
-    std::unique_ptr<ShaderCompiler> mCompiler;
+    unique_ptr<ShaderCompiler> mCompiler;
 };
 
 }

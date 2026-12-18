@@ -8,14 +8,10 @@
 
 #pragma once
 
-#include <string_view>
-#include <string>
+#include "CommonIncludes.h"
 
 namespace DGL
 {
-
-using std::string_view;
-using std::string;
 
 //------------------------------------------------------------------------------------ ErrorHandler
 

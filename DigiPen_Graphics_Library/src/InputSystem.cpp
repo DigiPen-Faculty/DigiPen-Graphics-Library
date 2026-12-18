@@ -7,9 +7,6 @@
 //-------------------------------------------------------------------------------------------------
 
 #include "InputSystem.h"
-
-#include "DGL.h"
-
 #include "Error.h"
 #include "WindowSystem.h"
 

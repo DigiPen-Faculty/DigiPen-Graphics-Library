@@ -7,14 +7,9 @@
 //-------------------------------------------------------------------------------------------------
 
 #include "GraphicsSystem.h"
-
-#include "DGL.h"
 #include "InternalTypes.h"
 #include <cstring>
-#include <memory>
 #include <sstream>
-#include <string>
-#include <vector>
 #include "DGLMath.h"
 #include "Error.h"
 #include "Shader.h"

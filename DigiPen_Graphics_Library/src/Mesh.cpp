@@ -50,7 +50,7 @@ size_t MeshBuilder::GetVertexCount() const
 }
 
 //*************************************************************************************************
-std::unique_ptr<DGL_Mesh> MeshBuilder::Finish(const unsigned* indices, unsigned indexCount)
+unique_ptr<DGL_Mesh> MeshBuilder::Finish(const unsigned* indices, unsigned indexCount)
 {
     mStarted = false;
 
