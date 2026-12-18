@@ -36,9 +36,6 @@ public:
     // Returns the current change betweeen the mouse position last frame and this frame
     DGL_Vec2 GetMousePositionDelta() const;
 
-    // Sets the state of the specified key
-    void SetKeyState(unsigned char key, bool state);
-
     // Adds to the mouse scroll delta value for this frame
     void AddMouseScrollDelta(double delta);
 
@@ -55,7 +52,23 @@ public:
     // Returns 0 if no key was triggered during the last frame.
     unsigned char LastKeyTriggered() const;
 
+    // Process the data from the GLFW key callback
+    void HandleKeyData(int key, int action);
+
+    // Process the data from the GLFW mouse button callback
+    void HandleMouseData(int button, int action);
+
+    // Set the callbacks for GLFW
+    void SetCallbacks();
+
 private:
+    // Sets the state of the specified key
+    void SetKeyState(unsigned char key, bool state);
+    // Converts a GLFW key value to the matching DGL_KeyCode value. Returns 0 if there is no match.
+    static unsigned char TranslateKey(int key);
+    // Sets the state of a key such as DGL_KEY_SHIFT, which is down if either the left or right key is down
+    void UpdateCombinedKey(unsigned char combinedKey, unsigned char leftKey, unsigned char rightKey);
+
     // Number of keys in the array. See the DGL_KeyCode enum for all possible values.
     static constexpr int cInputKeyCount{ 256 };
     // Stores the current state of all keys. 

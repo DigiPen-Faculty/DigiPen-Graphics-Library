@@ -15,6 +15,29 @@ namespace DGL
 
 InputSystem* gInput = nullptr;
 
+namespace
+{
+
+//*************************************************************************************************
+void KeyCallback(GLFWwindow*, int key, int, int action, int)
+{
+    gInput->HandleKeyData(key, action);
+}
+
+//*************************************************************************************************
+void MouseButtonCallback(GLFWwindow*, int button, int action, int)
+{
+    gInput->HandleMouseData(button, action);
+}
+
+//*************************************************************************************************
+void ScrollCallback(GLFWwindow*, double, double yOffset)
+{
+    gInput->AddMouseScrollDelta(yOffset);
+}
+
+}
+
 //------------------------------------------------------------------------------------- InputSystem
 
 //*************************************************************************************************
@@ -73,22 +96,6 @@ DGL_Vec2 InputSystem::GetMousePositionDelta() const
 }
 
 //*************************************************************************************************
-void InputSystem::SetKeyState(unsigned char key, bool state)
-{
-    if (key >= cInputKeyCount || key < 0)
-    {
-        gError->SetError("Invalid character key passed into SetKeyState");
-        return;
-    }
-
-    mKeyState[key] = state;
-
-    // If setting this key to down and it was previously up, store as last key triggered
-    if (state && !mPrevKeyState[key])
-        mLastKeyTriggered = key;
-}
-
-//*************************************************************************************************
 void InputSystem::AddMouseScrollDelta(double delta)
 {
     // Add the whole steps to the delta and save any partial step for later
@@ -141,6 +148,158 @@ bool InputSystem::KeyReleased(unsigned char key) const
 unsigned char InputSystem::LastKeyTriggered() const
 {
     return mLastKeyTriggered;
+}
+
+//*************************************************************************************************
+void InputSystem::HandleKeyData(int key, int action)
+{
+    // Key repeats don't change the key state
+    if (action == GLFW_REPEAT)
+        return;
+
+    // Get the matching DGL key
+    unsigned char dglKey = TranslateKey(key);
+    if (!dglKey)
+        return;
+
+    gInput->SetKeyState(dglKey, action == GLFW_PRESS);
+
+    // Keep the combined modifier keys up to date
+    switch (dglKey)
+    {
+    case DGL_KEY_LEFT_SHIFT:
+    case DGL_KEY_RIGHT_SHIFT:
+        UpdateCombinedKey(DGL_KEY_SHIFT, DGL_KEY_LEFT_SHIFT, DGL_KEY_RIGHT_SHIFT);
+        break;
+    case DGL_KEY_LEFT_CONTROL:
+    case DGL_KEY_RIGHT_CONTROL:
+        UpdateCombinedKey(DGL_KEY_CONTROL, DGL_KEY_LEFT_CONTROL, DGL_KEY_RIGHT_CONTROL);
+        break;
+    case DGL_KEY_LEFT_ALT:
+    case DGL_KEY_RIGHT_ALT:
+        UpdateCombinedKey(DGL_KEY_ALT, DGL_KEY_LEFT_ALT, DGL_KEY_RIGHT_ALT);
+        break;
+    default:
+        break;
+    }
+}
+
+//*************************************************************************************************
+void InputSystem::HandleMouseData(int button, int action)
+{
+    unsigned char dglKey = 0;
+    switch (button)
+    {
+    case GLFW_MOUSE_BUTTON_LEFT:     dglKey = DGL_MOUSE_LEFT; break;
+    case GLFW_MOUSE_BUTTON_RIGHT:    dglKey = DGL_MOUSE_RIGHT; break;
+    case GLFW_MOUSE_BUTTON_MIDDLE:   dglKey = DGL_MOUSE_MIDDLE; break;
+    case GLFW_MOUSE_BUTTON_4:        dglKey = DGL_MOUSE_BUTTON_4; break;
+    case GLFW_MOUSE_BUTTON_5:        dglKey = DGL_MOUSE_BUTTON_5; break;
+    default:                         return;
+    }
+
+    gInput->SetKeyState(dglKey, action == GLFW_PRESS);
+}
+
+//*************************************************************************************************
+void InputSystem::SetCallbacks()
+{
+    GLFWwindow* window = gWinSys->GetWindow();
+
+    glfwSetKeyCallback(window, KeyCallback);
+    glfwSetMouseButtonCallback(window, MouseButtonCallback);
+    glfwSetScrollCallback(window, ScrollCallback);
+}
+
+//*************************************************************************************************
+void InputSystem::SetKeyState(unsigned char key, bool state)
+{
+    if (key >= cInputKeyCount || key < 0)
+    {
+        gError->SetError("Invalid character key passed into SetKeyState");
+        return;
+    }
+
+    mKeyState[key] = state;
+
+    // If setting this key to down and it was previously up, store as last key triggered
+    if (state && !mPrevKeyState[key])
+        mLastKeyTriggered = key;
+}
+
+//*************************************************************************************************
+unsigned char InputSystem::TranslateKey(int key)
+{
+    // Letters and numbers have the same values in GLFW and DGL
+    if ((key >= GLFW_KEY_A && key <= GLFW_KEY_Z) || (key >= GLFW_KEY_0 && key <= GLFW_KEY_9))
+        return (unsigned char)key;
+
+    // The function keys and number pad digits are in the same order in GLFW and DGL
+    if (key >= GLFW_KEY_F1 && key <= GLFW_KEY_F24)
+        return (unsigned char)(DGL_KEY_F1 + (key - GLFW_KEY_F1));
+    if (key >= GLFW_KEY_KP_0 && key <= GLFW_KEY_KP_9)
+        return (unsigned char)(DGL_KEY_NUMPAD_0 + (key - GLFW_KEY_KP_0));
+
+    switch (key)
+    {
+    case GLFW_KEY_SPACE:            return DGL_KEY_SPACE;
+    case GLFW_KEY_APOSTROPHE:       return DGL_KEY_APOSTROPHE;
+    case GLFW_KEY_COMMA:            return DGL_KEY_COMMA;
+    case GLFW_KEY_MINUS:            return DGL_KEY_MINUS;
+    case GLFW_KEY_PERIOD:           return DGL_KEY_PERIOD;
+    case GLFW_KEY_SLASH:            return DGL_KEY_SLASH;
+    case GLFW_KEY_SEMICOLON:        return DGL_KEY_SEMICOLON;
+    case GLFW_KEY_EQUAL:            return DGL_KEY_EQUAL;
+    case GLFW_KEY_LEFT_BRACKET:     return DGL_KEY_LEFT_BRACKET;
+    case GLFW_KEY_BACKSLASH:        return DGL_KEY_BACKSLASH;
+    case GLFW_KEY_RIGHT_BRACKET:    return DGL_KEY_RIGHT_BRACKET;
+    case GLFW_KEY_GRAVE_ACCENT:     return DGL_KEY_GRAVE_ACCENT;
+    case GLFW_KEY_ESCAPE:           return DGL_KEY_ESCAPE;
+    case GLFW_KEY_ENTER:            return DGL_KEY_ENTER;
+    case GLFW_KEY_TAB:              return DGL_KEY_TAB;
+    case GLFW_KEY_BACKSPACE:        return DGL_KEY_BACKSPACE;
+    case GLFW_KEY_INSERT:           return DGL_KEY_INSERT;
+    case GLFW_KEY_DELETE:           return DGL_KEY_DELETE;
+    case GLFW_KEY_RIGHT:            return DGL_KEY_RIGHT;
+    case GLFW_KEY_LEFT:             return DGL_KEY_LEFT;
+    case GLFW_KEY_DOWN:             return DGL_KEY_DOWN;
+    case GLFW_KEY_UP:               return DGL_KEY_UP;
+    case GLFW_KEY_PAGE_UP:          return DGL_KEY_PAGE_UP;
+    case GLFW_KEY_PAGE_DOWN:        return DGL_KEY_PAGE_DOWN;
+    case GLFW_KEY_HOME:             return DGL_KEY_HOME;
+    case GLFW_KEY_END:              return DGL_KEY_END;
+    case GLFW_KEY_CAPS_LOCK:        return DGL_KEY_CAPS_LOCK;
+    case GLFW_KEY_SCROLL_LOCK:      return DGL_KEY_SCROLL_LOCK;
+    case GLFW_KEY_NUM_LOCK:         return DGL_KEY_NUM_LOCK;
+    case GLFW_KEY_PRINT_SCREEN:     return DGL_KEY_PRINT_SCREEN;
+    case GLFW_KEY_PAUSE:            return DGL_KEY_PAUSE;
+    case GLFW_KEY_KP_DECIMAL:       return DGL_KEY_NUMPAD_DECIMAL;
+    case GLFW_KEY_KP_DIVIDE:        return DGL_KEY_NUMPAD_DIVIDE;
+    case GLFW_KEY_KP_MULTIPLY:      return DGL_KEY_NUMPAD_MULTIPLY;
+    case GLFW_KEY_KP_SUBTRACT:      return DGL_KEY_NUMPAD_SUBTRACT;
+    case GLFW_KEY_KP_ADD:           return DGL_KEY_NUMPAD_ADD;
+    case GLFW_KEY_KP_ENTER:         return DGL_KEY_ENTER;
+    case GLFW_KEY_LEFT_SHIFT:       return DGL_KEY_LEFT_SHIFT;
+    case GLFW_KEY_LEFT_CONTROL:     return DGL_KEY_LEFT_CONTROL;
+    case GLFW_KEY_LEFT_ALT:         return DGL_KEY_LEFT_ALT;
+    case GLFW_KEY_LEFT_SUPER:       return DGL_KEY_LEFT_SUPER;
+    case GLFW_KEY_RIGHT_SHIFT:      return DGL_KEY_RIGHT_SHIFT;
+    case GLFW_KEY_RIGHT_CONTROL:    return DGL_KEY_RIGHT_CONTROL;
+    case GLFW_KEY_RIGHT_ALT:        return DGL_KEY_RIGHT_ALT;
+    case GLFW_KEY_RIGHT_SUPER:      return DGL_KEY_RIGHT_SUPER;
+    case GLFW_KEY_MENU:             return DGL_KEY_MENU;
+    default:                        return 0;
+    }
+}
+
+//*************************************************************************************************
+void InputSystem::UpdateCombinedKey(unsigned char combinedKey, unsigned char leftKey, 
+    unsigned char rightKey)
+{
+    bool down = KeyDown(leftKey) || KeyDown(rightKey);
+
+    if (down != KeyDown(combinedKey))
+        SetKeyState(combinedKey, down);
 }
 
 } // namespace DGL
