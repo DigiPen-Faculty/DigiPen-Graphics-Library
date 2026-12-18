@@ -154,8 +154,200 @@ bool NoErrors()
 }
 
 //*************************************************************************************************
+// Creates a white square with the vertex alpha
+DGL_Mesh* CreateAlphaSquare(float alpha)
+{
+    const DGL_Color color{ 1.0f, 1.0f, 1.0f, alpha };
+    return TestScene_CreateSquare(color, color, color, color);
+}
+
+//*************************************************************************************************
+// Draws a square centered on the world position, using the current texture and blend mode
+void DrawSquare(const DGL_Mesh* mesh, const DGL_Vec2& position, float size, const DGL_Color& tint)
+{
+    DGL_Graphics_SetCB_TintColor(tint);
+    DGL_Graphics_SetCB_TransformData(position, { size, size }, 0.0f);
+    DGL_Graphics_DrawMesh(mesh, DGL_DM_TRIANGLELIST);
+}
+
+//*************************************************************************************************
+// Checks the color on the screen at a world position (with the default camera). The window's pixels
+// can only be read on Windows, so this only prints that it was skipped on other platforms.
+void CheckPixel(const DGL_Vec2& position, const DGL_Color& expected, const char* description)
+{
+#if defined(_WIN32)
+    HWND window = (HWND)DGL_System_GetNativeWindowHandle();
+    const UINT cClientWithGpuContent = 3; // PW_CLIENTONLY | PW_RENDERFULLCONTENT
+
+    HDC windowDC = GetDC(window);
+    HDC memoryDC = CreateCompatibleDC(windowDC);
+    HBITMAP bitmap = CreateCompatibleBitmap(windowDC, cWindowWidth, cWindowHeight);
+    HGDIOBJ oldBitmap = SelectObject(memoryDC, bitmap);
+    PrintWindow(window, memoryDC, cClientWithGpuContent);
+    COLORREF color = GetPixel(memoryDC, (int)(position.x + cWindowWidth / 2.0f), (int)(cWindowHeight / 2.0f - position.y));
+    SelectObject(memoryDC, oldBitmap);
+    DeleteObject(bitmap);
+    DeleteDC(memoryDC);
+    ReleaseDC(window, windowDC);
+
+    bool matches = Near(GetRValue(color), expected.r * 255.0f, 3.0f) &&
+        Near(GetGValue(color), expected.g * 255.0f, 3.0f) && Near(GetBValue(color), expected.b * 255.0f, 3.0f);
+    Check(matches, description);
+    if (!matches)
+        printf("       Expected %.0f %.0f %.0f, got %d %d %d\n", expected.r * 255.0f, expected.g * 255.0f,
+            expected.b * 255.0f, GetRValue(color), GetGValue(color), GetBValue(color));
+#else
+    (void)position;
+    (void)expected;
+    printf("       Skipping: %s (pixels can only be read on Windows)\n", description);
+#endif
+}
+
+//*************************************************************************************************
+// Draws the same thing for a few frames, so it's on the screen when the pixels are read
+template <typename DrawFunction>
+void ShowFrames(DrawFunction draw)
+{
+    for (int i = 0; i < 5; ++i)
+    {
+        DGL_System_FrameControl();
+        DGL_System_Update();
+        DGL_Graphics_StartDrawing();
+        draw();
+        DGL_Graphics_FinishDrawing();
+    }
+}
+
+//*************************************************************************************************
+// Checks the colors and positions of things drawn with different settings
+void CheckDrawing()
+{
+    const DGL_Color white{ 1.0f, 1.0f, 1.0f, 1.0f };
+    const DGL_Color gray{ 0.5f, 0.5f, 0.5f, 1.0f };
+    const DGL_Color red{ 1.0f, 0.0f, 0.0f, 1.0f };
+    const DGL_Color green{ 0.0f, 1.0f, 0.0f, 1.0f };
+    const DGL_Color halfBlue{ 0.0f, 0.0f, 1.0f, 0.5f };
+
+    // Drawing without setting a transform (this must be checked before anything sets one)
+    DGL_Graphics_StartMesh();
+    DGL_Graphics_AddTriangle({ -50.0f, -50.0f }, white, { 0, 0 }, { 50.0f, -50.0f }, white, { 0, 0 },
+        { 0.0f, 50.0f }, white, { 0, 0 });
+    DGL_Mesh* bigTriangle = DGL_Graphics_EndMesh();
+    DGL_Graphics_SetTexture(gScene.whiteTexture);
+    ShowFrames([&]() { DGL_Graphics_DrawMesh(bigTriangle, DGL_DM_TRIANGLELIST); });
+    CheckPixel({ 0.0f, 0.0f }, white, "A mesh is drawn at its own size if no transform is set");
+    DGL_Graphics_FreeMesh(&bigTriangle);
+
+    // Alpha and blend modes, drawn over a gray bar
+    DGL_Mesh* halfSquare = CreateAlphaSquare(0.5f);
+    ShowFrames([&]()
+        {
+            DGL_Graphics_SetBlendMode(DGL_BM_NONE);
+            DrawSquare(gScene.whiteSquare, { 0.0f, 0.0f }, 800.0f, gray);
+            DGL_Graphics_SetBlendMode(DGL_BM_BLEND);
+            DrawSquare(gScene.whiteSquare, { -200.0f, 0.0f }, 80.0f, { 1.0f, 0.0f, 0.0f, 0.5f });
+            DrawSquare(halfSquare, { -100.0f, 0.0f }, 80.0f, red);
+            DGL_Graphics_SetCB_Alpha(0.5f);
+            DrawSquare(halfSquare, { 0.0f, 0.0f }, 80.0f, red);
+            DGL_Graphics_SetCB_Alpha(1.0f);
+            DGL_Graphics_SetBlendMode(DGL_BM_ADD);
+            DrawSquare(gScene.whiteSquare, { 100.0f, 0.0f }, 80.0f, { 0.4f, 0.2f, 0.0f, 0.5f });
+            DGL_Graphics_SetBlendMode(DGL_BM_MULTIPLY);
+            DrawSquare(gScene.whiteSquare, { 200.0f, 0.0f }, 80.0f, { 1.0f, 0.5f, 0.0f, 1.0f });
+        });
+    CheckPixel({ -200.0f, 0.0f }, { 0.75f, 0.25f, 0.25f, 1.0f }, "Tint alpha makes a mesh transparent");
+    CheckPixel({ -100.0f, 0.0f }, { 0.75f, 0.25f, 0.25f, 1.0f }, "Vertex alpha makes a mesh transparent");
+    CheckPixel({ 0.0f, 0.0f }, { 0.625f, 0.375f, 0.375f, 1.0f }, "The alpha setting is multiplied with vertex alpha");
+    CheckPixel({ 100.0f, 0.0f }, { 0.7f, 0.6f, 0.5f, 1.0f }, "Additive blending fades with alpha");
+    CheckPixel({ 200.0f, 0.0f }, { 0.5f, 0.25f, 0.0f, 1.0f }, "Multiply blending multiplies the colors");
+    DGL_Graphics_FreeMesh(&halfSquare);
+
+    // Drawing something transparent on an opaque part of a render texture must leave it opaque
+    ShowFrames([&]()
+        {
+            DGL_Graphics_SetBlendMode(DGL_BM_BLEND);
+            DGL_Graphics_ClearRenderTexture(gScene.renderTexture, { 0.0f, 0.0f, 0.0f, 0.0f });
+            DGL_Graphics_SetTexture(gScene.whiteTexture);
+            DGL_Graphics_SetCB_TransformData({ 0.0f, 0.0f }, { 200.0f, 200.0f }, 0.0f);
+            DGL_Graphics_SetCB_TintColor(green);
+            DGL_Graphics_DrawMeshToTexture(gScene.whiteSquare, DGL_DM_TRIANGLELIST, gScene.renderTexture);
+            DGL_Graphics_SetCB_TintColor(halfBlue);
+            DGL_Graphics_DrawMeshToTexture(gScene.whiteSquare, DGL_DM_TRIANGLELIST, gScene.renderTexture);
+            DrawSquare(gScene.whiteSquare, { 0.0f, 0.0f }, 400.0f, white);
+            DGL_Graphics_SetTexture(gScene.renderTexture);
+            DrawSquare(gScene.whiteSquare, { 0.0f, 0.0f }, 256.0f, white);
+        });
+    CheckPixel({ 0.0f, 0.0f }, { 0.0f, 0.5f, 0.5f, 1.0f }, "Transparent drawing keeps a render texture opaque");
+
+    // Setting the whole constant buffer. The world matrix is left as the identity matrix, so positions
+    // and sizes are fractions of the window, and it must still be used after drawing to a render texture.
+    ShowFrames([&]()
+        {
+            DGL_Graphics_SetTexture(gScene.whiteTexture);
+            DGL_Graphics_SetCB_TransformData({ 300.0f, 300.0f }, { 10.0f, 10.0f }, 0.0f);
+            DGL_ConstantBuffer data;
+            data.transformMatrix.m[0][0] = 0.5f;
+            data.transformMatrix.m[1][1] = 0.5f;
+            data.transformMatrix.m[3][3] = 1.0f;
+            data.transformMatrix.m[0][3] = -0.5f;
+            data.tintColor = red;
+            DGL_Graphics_SetConstantBuffer(data);
+            DGL_Graphics_DrawMesh(gScene.whiteSquare, DGL_DM_TRIANGLELIST);
+            DGL_Graphics_DrawMeshToTexture(gScene.whiteSquare, DGL_DM_TRIANGLELIST, gScene.renderTexture);
+            data.transformMatrix.m[0][3] = 0.5f;
+            DGL_Graphics_SetCB_TransformMatrix(data.transformMatrix);
+            DGL_Graphics_DrawMesh(gScene.whiteSquare, DGL_DM_TRIANGLELIST);
+        });
+    CheckPixel({ -256.0f, 0.0f }, red, "SetConstantBuffer uses the transform matrix it was given");
+    CheckPixel({ 256.0f, 0.0f }, red, "Drawing to a render texture keeps the world matrix from SetConstantBuffer");
+    // Changing the camera goes back to the normal world matrix
+    DGL_Camera_SetPosition(DGL_Camera_GetPosition());
+
+    // Freeing a render texture right after drawing to it, then drawing to a new one (which is likely to
+    // have the same address)
+    DGL_Texture* temporary = nullptr;
+    ShowFrames([&]()
+        {
+            DGL_Graphics_FreeTexture(&temporary);
+            temporary = DGL_Graphics_CreateRenderTexture(64, 64);
+            DGL_Graphics_SetTexture(gScene.whiteTexture);
+            DGL_Graphics_SetCB_TransformData({ 0.0f, 0.0f }, { 64.0f, 64.0f }, 0.0f);
+            DGL_Graphics_SetCB_TintColor(red);
+            DGL_Graphics_DrawMeshToTexture(gScene.whiteSquare, DGL_DM_TRIANGLELIST, temporary);
+            DGL_Graphics_FreeTexture(&temporary);
+            temporary = DGL_Graphics_CreateRenderTexture(64, 64);
+            DGL_Graphics_SetCB_TintColor(green);
+            DGL_Graphics_DrawMeshToTexture(gScene.whiteSquare, DGL_DM_TRIANGLELIST, temporary);
+            DGL_Graphics_SetTexture(temporary);
+            DrawSquare(gScene.whiteSquare, { 0.0f, 0.0f }, 64.0f, white);
+        });
+    CheckPixel({ 0.0f, 0.0f }, green, "A render texture can be freed and replaced while drawing");
+    DGL_Graphics_FreeTexture(&temporary);
+}
+
+//*************************************************************************************************
+// Checks that mistakes are reported instead of causing problems
+void CheckErrors()
+{
+#if defined(_DEBUG)
+    // The debug library shows a message box for each error, which would stop the test
+    printf("       Skipping error checks (run the Release version to include them)\n");
+#else
+    const DGL_Color white{ 1.0f, 1.0f, 1.0f, 1.0f };
+    DGL_Graphics_StartMesh();
+    DGL_Graphics_AddTriangle({ 0, 0 }, white, { 0, 0 }, { 1, 0 }, white, { 0, 0 }, { 0, 1 }, white, { 0, 0 });
+    unsigned indices[] = { 0, 1, 3 };
+    DGL_Mesh* mesh = DGL_Graphics_EndMeshIndexed(indices, 3);
+    Check(!mesh && strstr(DGL_System_GetLastError(), "index 3 is out of range"), "An index that is too large is an error");
+    DGL_Graphics_FreeMesh(&mesh);
+#endif
+}
+
+//*************************************************************************************************
 void RunSelfTest()
 {
+    CheckDrawing();
+
 #if defined(_WIN32)
     HWND window = (HWND)DGL_System_GetNativeWindowHandle();
     Check(window != nullptr && IsWindow(window), "Native window handle is a valid window");
@@ -327,6 +519,7 @@ void RunSelfTest()
         RunFrame();
 
     Check(NoErrors(), "No DGL errors were reported");
+    CheckErrors();
 
     // Closing
     DGL_System_CloseWindow();

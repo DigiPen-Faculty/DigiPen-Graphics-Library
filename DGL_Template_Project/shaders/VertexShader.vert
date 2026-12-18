@@ -39,6 +39,6 @@ void main()
     // Add the texture offset to the input texture coordinates to create the final texture coordinates for the pixel shader
     outTexCoord = inTexCoord + texOffset;
 
-    // Pass the alpha value from the constant buffer to the pixel shader
-    outAlpha = alpha;
+    // Multiply the alpha value from the constant buffer with the alpha of the vertex color and tint color
+    outAlpha = alpha * outColor.a;
 }

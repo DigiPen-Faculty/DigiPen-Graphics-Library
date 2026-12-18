@@ -8,7 +8,6 @@
 
 #include "GraphicsSystem.h"
 #include "InternalTypes.h"
-#include <cstring>
 #include <sstream>
 #include "DGLMath.h"
 #include "Error.h"
@@ -419,6 +418,18 @@ DGL_Mesh* GraphicsSystem::EndMeshIndexed(unsigned* indices, unsigned indexCount)
         return nullptr;
     }
 
+    // The GPU would read past the end of the vertices if an index is too large
+    for (unsigned i = 0; i < indexCount; ++i)
+    {
+        if (indices[i] >= mMeshBuilder.GetVertexCount())
+        {
+            gError->SetError("Couldn't create indexed mesh, index " + std::to_string(indices[i]) +
+                " is out of range (the mesh has " + std::to_string(mMeshBuilder.GetVertexCount()) + " vertices).");
+            mMeshBuilder.Cancel();
+            return nullptr;
+        }
+    }
+
     std::unique_ptr<DGL_Mesh> mesh = mMeshBuilder.Finish(indices, indexCount);
     DGL_Mesh* meshPtr = mesh.get();
     if (meshPtr)
@@ -511,6 +522,15 @@ void GraphicsSystem::SetTransformMatrix(const DGL_Mat4& transformationMatrix)
 }
 
 //*************************************************************************************************
+void GraphicsSystem::SetConstantBuffer(const DGL_ConstantBuffer& data)
+{
+    Renderer.mConstantBuffer = data;
+
+    // Use the transform matrix that was just set, instead of replacing it when the next mesh is drawn
+    mCreateMatrix = false;
+}
+
+//*************************************************************************************************
 void GraphicsSystem::CreateTransformMatrix()
 {
     if (!mCreateMatrix)
@@ -578,14 +598,14 @@ void GraphicsSystem::Draw(const DGL_Mesh* mesh, DGL_DrawMode mode, const DGL_Tex
     CreateTransformMatrix();
 
     // Render textures use their own world matrix, showing the whole texture
+    const DGL_Mat4 savedWorldMatrix = Renderer.mConstantBuffer.worldMatrix;
     if (renderTexture)
         Renderer.mConstantBuffer.worldMatrix = *renderTexture->renderWorldMatrix;
 
     Renderer.DrawMesh(*mesh, mode, mCurrentTexture->image, *vertexShader, *pixelShader,
         renderTexture ? &renderTexture->image : nullptr);
 
-    if (renderTexture)
-        Renderer.mConstantBuffer.worldMatrix = Camera.GetWorldMatrix();
+    Renderer.mConstantBuffer.worldMatrix = savedWorldMatrix;
 }
 
 } // namepspace DGL
@@ -871,5 +891,5 @@ void DGL_Graphics_SetCB_ShaderVec4(const DGL_Color& vector)
 //*************************************************************************************************
 void DGL_Graphics_SetConstantBuffer(const DGL_ConstantBuffer& data)
 {
-    memcpy(&gGraphics->Renderer.mConstantBuffer, &data, sizeof(DGL_ConstantBuffer));
+    gGraphics->SetConstantBuffer(data);
 }

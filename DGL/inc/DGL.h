@@ -150,7 +150,6 @@ typedef enum
     DGL_DM_LINELIST,        // Vertex data is a list of line segments (two vertices per line)
     DGL_DM_LINESTRIP,       // Vertex data is a series of contiguous lines (starting vertex plus 
                             // one vertex per line segment)
-    DGL_DM_POINTLIST,       // Vertex data is a list of points
 } DGL_DrawMode;
 
 // These values are used to specify the type of blending used when drawing overlapping meshes.
@@ -158,8 +157,9 @@ typedef enum
 {
     DGL_BM_NONE,        // No blending 
     DGL_BM_BLEND,       // Color values will be blended using alpha values (normal transparency)
-    DGL_BM_ADD,         // Color values will be added together
-    DGL_BM_MULTIPLY,    // Color values will be multiplied together
+    DGL_BM_ADD,         // Color values will be added together, using the alpha value as the strength
+    DGL_BM_MULTIPLY,    // Color values will be multiplied together. This is meant for opaque colors: lower 
+                        // alpha values make the result brighter instead of fading it out.
 } DGL_BlendMode;
 
 // These values are used to specify the type of sampling to use when drawing textures.
@@ -438,7 +438,8 @@ DGL_API DGL_Mesh* DGL_Graphics_EndMesh(void);
 
 // Tells the system to complete a mesh with the existing list of vertices, and to treat it as an indexed mesh.
 // Requires an array of indices and the size of the array.
-// The indices control which vertices are drawn and in what order.
+// The indices control which vertices are drawn and in what order. Each index must be less than the number
+// of vertices added.
 // Returns a pointer to the new mesh instance.
 DGL_API DGL_Mesh* DGL_Graphics_EndMeshIndexed(unsigned* indices, unsigned indexCount);
 
@@ -479,6 +480,7 @@ DGL_API void DGL_Graphics_DrawMeshToTexture(const DGL_Mesh* mesh, DGL_DrawMode m
 // *** Constant buffer ****************************************************************************
 
 // Sets the position, scale, and rotation (in radians) which will be used for drawing meshes.
+// Default is position 0, scale 1, and rotation 0.
 DGL_API void DGL_Graphics_SetCB_TransformData(const DGL_Vec2& position, const DGL_Vec2& scale, 
     float rotationRadians);
 
@@ -492,7 +494,7 @@ DGL_API void DGL_Graphics_SetCB_TextureOffset(const DGL_Vec2& textureOffset);
 DGL_API void DGL_Graphics_SetCB_Alpha(float alpha);
 
 // Sets the tint color to be applied when drawing meshes. 
-// This color will be multiplied with the vertex color and texture color.
+// This color (including its alpha) will be multiplied with the vertex color and texture color.
 DGL_API void DGL_Graphics_SetCB_TintColor(const DGL_Color& color);
 
 // Sets the float data which is available for custom shaders.

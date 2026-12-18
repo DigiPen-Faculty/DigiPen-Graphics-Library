@@ -92,6 +92,9 @@ public:
     // Sets the transform matrix directly 
     void SetTransformMatrix(const DGL_Mat4& transformationMatrix);
 
+    // Sets all of the constant buffer data, including the transform matrix
+    void SetConstantBuffer(const DGL_ConstantBuffer& data);
+
     VulkanRenderer Renderer;
     CameraObject Camera;
     ShaderManager mShaderManager;
@@ -116,7 +119,7 @@ private:
     bool mCreateMatrix{ true };
 
     DGL_Vec2 mDrawPosition{ 0, 0 };
-    DGL_Vec2 mDrawScale{ 0,0 };
+    DGL_Vec2 mDrawScale{ 1, 1 };
     float mDrawRotation{ 0 };
 
     // Collects the vertices for the mesh being created

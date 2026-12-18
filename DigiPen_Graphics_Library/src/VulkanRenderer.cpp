@@ -262,15 +262,17 @@ namespace
             state.blendEnable = VK_TRUE;
             state.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
             state.dstColorBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
+            // Combine the alpha values, so drawing something transparent on a render texture
+            // doesn't make what was already there more transparent
             state.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            state.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+            state.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
             break;
         case DGL_BM_ADD:
             state.blendEnable = VK_TRUE;
-            state.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
+            state.srcColorBlendFactor = VK_BLEND_FACTOR_SRC_ALPHA;
             state.dstColorBlendFactor = VK_BLEND_FACTOR_ONE;
             state.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-            state.dstAlphaBlendFactor = VK_BLEND_FACTOR_ZERO;
+            state.dstAlphaBlendFactor = VK_BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
             break;
         case DGL_BM_MULTIPLY:
             state.blendEnable = VK_TRUE;
@@ -1320,6 +1322,11 @@ void VulkanRenderer::DestroyImage(const GpuImage& image)
     if (!image.handle || !mDevice)
         return;
 
+    // If this is the current render target, stop drawing to it. Otherwise a new render texture that
+    // reuses this one's address would look like it's already the current target.
+    if (mRenderTarget == &image)
+        EndRendering();
+
     DestroyLater([this, image]()
         {
             if (image.view)
@@ -1512,6 +1519,7 @@ void VulkanRenderer::EndRendering()
 
     vkCmdEndRendering(mFrames[mFrameIndex].commandBuffer);
     mRenderingActive = false;
+    mRenderTarget = nullptr;
 }
 
 //*************************************************************************************************

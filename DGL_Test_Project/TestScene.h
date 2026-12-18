@@ -168,6 +168,4 @@ inline void TestScene_Draw(const TestScene& scene)
     DGL_Graphics_DrawMesh(scene.lineStrip, DGL_DM_LINESTRIP);
     DGL_Graphics_SetCB_TransformData({ 120.0f, -300.0f }, { 200.0f, 40.0f }, 0.0f);
     DGL_Graphics_DrawMesh(scene.lineStrip, DGL_DM_LINELIST);
-    DGL_Graphics_SetCB_TransformData({ 380.0f, -240.0f }, { 120.0f, 120.0f }, 0.0f);
-    DGL_Graphics_DrawMesh(scene.lineStrip, DGL_DM_POINTLIST);
 }
