@@ -52,16 +52,44 @@ void InputSystem::Update()
     // Copy the current key state to the previous key state array.
     mPrevKeyState = mKeyState;
 
+    // Reset the mouse wheel delta variable. 
+    mMouseWheelDelta = 0;
+
+    // Reset the last key triggered variable.
+    mLastKeyTriggered = 0;
+
     // We don't need to reset the current key state array: we want it to save its previous values.
     // A key is considered down until the WM_KEYUP message is received.
 
     // However, if the window loses focus, we do want to reset, since we don't get messages about
     // any keys that are released while we aren't the current window
     if (!gWinSys->GetWindowHasFocus())
+    {
         mKeyState.fill(false);
+        mActualKeyState.fill(false);
+    }
+    else
+    {
+        // Make the changes that were waiting for this frame. The combined keys (such as DGL_KEY_SHIFT)
+        // are updated along with the left and right keys.
+        for (int key = 0; key < cInputKeyCount; ++key)
+        {
+            if (key != DGL_KEY_SHIFT && key != DGL_KEY_CONTROL && key != DGL_KEY_ALT)
+                ChangeKey((unsigned char)key, mActualKeyState[key]);
+        }
+    }
+}
 
+//*************************************************************************************************
+void InputSystem::UpdateMouse()
+{
     // Get the cursor position relative to our window.
     DGL_Vec2 mouseCoord = gWinSys->GetCursorPosition();
+
+    // There is no previous position on the first frame
+    if (!mHasMousePos)
+        mMousePos = mouseCoord;
+    mHasMousePos = true;
 
     // Save the change in mouse position using our variable which has the value from last frame.
     mMouseDelta.x = mouseCoord.x - mMousePos.x;
@@ -69,11 +97,19 @@ void InputSystem::Update()
 
     // Save the current mouse position into our variable.
     mMousePos = mouseCoord;
+}
 
-    // Reset the mouse wheel delta variable. 
+//*************************************************************************************************
+void InputSystem::Reset()
+{
+    mKeyState.fill(false);
+    mActualKeyState.fill(false);
+    mPrevKeyState.fill(false);
+    mMousePos = { 0, 0 };
+    mMouseDelta = { 0, 0 };
+    mHasMousePos = false;
     mMouseWheelDelta = 0;
-
-    // Reset the last key triggered variable.
+    mMouseWheelRemainder = 0.0;
     mLastKeyTriggered = 0;
 }
 
@@ -108,12 +144,6 @@ void InputSystem::AddMouseScrollDelta(double delta)
 //*************************************************************************************************
 bool InputSystem::KeyDown(unsigned char key) const
 {
-    if (key >= cInputKeyCount || key < 0)
-    {
-        gError->SetError("Invalid character key passed into KeyDown");
-        return false;
-    }
-
     // If the key state is true, the key is down.
     return mKeyState[key] == true;
 }
@@ -121,12 +151,6 @@ bool InputSystem::KeyDown(unsigned char key) const
 //*************************************************************************************************
 bool InputSystem::KeyTriggered(unsigned char key) const
 {
-    if (key >= cInputKeyCount || key < 0)
-    {
-        gError->SetError("Invalid character key passed into KeyTriggered");
-        return false;
-    }
-
     // If the key state is currently true but it was false previously, then it has been triggered.
     return mKeyState[key] == true && mPrevKeyState[key] == false;
 }
@@ -134,12 +158,6 @@ bool InputSystem::KeyTriggered(unsigned char key) const
 //*************************************************************************************************
 bool InputSystem::KeyReleased(unsigned char key) const
 {
-    if (key >= cInputKeyCount || key < 0)
-    {
-        gError->SetError("Invalid character key passed into KeyReleased");
-        return false;
-    }
-
     // If the key state is currently false but it was true previously, then it has been released.
     return mKeyState[key] == false && mPrevKeyState[key] == true;
 }
@@ -162,10 +180,23 @@ void InputSystem::HandleKeyData(int key, int action)
     if (!dglKey)
         return;
 
-    gInput->SetKeyState(dglKey, action == GLFW_PRESS);
+    SetKeyState(dglKey, action == GLFW_PRESS);
+}
+
+//*************************************************************************************************
+void InputSystem::ChangeKey(unsigned char key, bool state)
+{
+    if (mKeyState[key] == state)
+        return;
+
+    mKeyState[key] = state;
+
+    // If setting this key to down and it was previously up, store as last key triggered
+    if (state && !mPrevKeyState[key])
+        mLastKeyTriggered = key;
 
     // Keep the combined modifier keys up to date
-    switch (dglKey)
+    switch (key)
     {
     case DGL_KEY_LEFT_SHIFT:
     case DGL_KEY_RIGHT_SHIFT:
@@ -198,7 +229,7 @@ void InputSystem::HandleMouseData(int button, int action)
     default:                         return;
     }
 
-    gInput->SetKeyState(dglKey, action == GLFW_PRESS);
+    SetKeyState(dglKey, action == GLFW_PRESS);
 }
 
 //*************************************************************************************************
@@ -214,17 +245,11 @@ void InputSystem::SetCallbacks()
 //*************************************************************************************************
 void InputSystem::SetKeyState(unsigned char key, bool state)
 {
-    if (key >= cInputKeyCount || key < 0)
-    {
-        gError->SetError("Invalid character key passed into SetKeyState");
-        return;
-    }
+    mActualKeyState[key] = state;
 
-    mKeyState[key] = state;
-
-    // If setting this key to down and it was previously up, store as last key triggered
-    if (state && !mPrevKeyState[key])
-        mLastKeyTriggered = key;
+    // If the key already changed this frame, Update will make this change next frame
+    if (mKeyState[key] == mPrevKeyState[key])
+        ChangeKey(key, state);
 }
 
 //*************************************************************************************************
@@ -296,10 +321,7 @@ unsigned char InputSystem::TranslateKey(int key)
 void InputSystem::UpdateCombinedKey(unsigned char combinedKey, unsigned char leftKey, 
     unsigned char rightKey)
 {
-    bool down = KeyDown(leftKey) || KeyDown(rightKey);
-
-    if (down != KeyDown(combinedKey))
-        SetKeyState(combinedKey, down);
+    ChangeKey(combinedKey, KeyDown(leftKey) || KeyDown(rightKey));
 }
 
 } // namespace DGL

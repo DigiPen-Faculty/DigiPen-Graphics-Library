@@ -22,9 +22,15 @@ public:
     // Sets the global pointer
     InputSystem();
 
-    // Updates the input system, saving the previous key data and getting the mouse data
+    // Starts a new frame, saving the previous key data. Must be called before processing window events.
     void Update();
-    
+
+    // Gets the mouse position. Must be called after processing window events.
+    void UpdateMouse();
+
+    // Clears all input data
+    void Reset();
+
     // Returns the current scroll delta value
     int GetMouseScrollDelta() const;
 
@@ -62,8 +68,11 @@ public:
     void SetCallbacks();
 
 private:
-    // Sets the state of the specified key
+    // Called when a key is pressed or released. A key only changes once per frame, so if this is the
+    // second change, it waits until the next frame. Otherwise a quick tap would never be seen.
     void SetKeyState(unsigned char key, bool state);
+    // Changes the state of a key for this frame
+    void ChangeKey(unsigned char key, bool state);
     // Converts a GLFW key value to the matching DGL_KeyCode value. Returns 0 if there is no match.
     static unsigned char TranslateKey(int key);
     // Sets the state of a key such as DGL_KEY_SHIFT, which is down if either the left or right key is down
@@ -73,12 +82,17 @@ private:
     static constexpr int cInputKeyCount{ 256 };
     // Stores the current state of all keys. 
     array<bool, cInputKeyCount> mKeyState{ false };
+    // Stores whether each key is really down. This is different from mKeyState when a change is waiting
+    // until the next frame.
+    array<bool, cInputKeyCount> mActualKeyState{ false };
     // Stores the state of all keys on the previous frame. 
     array<bool, cInputKeyCount> mPrevKeyState{ false };
     // Stores the position of the mouse pointer on this frame. 
     DGL_Vec2 mMousePos{ 0, 0 };
     // Stores the change in the mouse position from last frame to this frame. 
     DGL_Vec2 mMouseDelta{ 0, 0 };
+    // Whether mMousePos has been set, so the first frame doesn't have a large change in position
+    bool mHasMousePos{ false };
     // Stores the change in the mouse wheel position. 
     int mMouseWheelDelta{ 0 };
     // Stores partial scroll amounts (from high-resolution wheels and touchpads) until they add up
