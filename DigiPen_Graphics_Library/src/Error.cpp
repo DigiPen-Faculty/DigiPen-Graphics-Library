@@ -29,12 +29,14 @@ namespace DGL
 {
 ErrorHandler* gError = nullptr;
 
-#if !defined(_WIN32)
+#if defined(_DEBUG)
 //*************************************************************************************************
 // Returns true if a debugger is attached, so that we only stop the program when someone can see it
 static bool IsDebuggerAttached()
 {
-#if defined(__APPLE__)
+#if defined(_WIN32)
+    return IsDebuggerPresent() != FALSE;
+#elif defined(__APPLE__)
     int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, getpid() };
     struct kinfo_proc info {};
     size_t size = sizeof(info);
@@ -80,9 +82,13 @@ void ErrorHandler::SetError(string_view text)
     std::cerr << msg << std::endl;
 
 #if defined(_WIN32)
-    MessageBox((HWND)gWinSys->GetNativeHandle(), msg.c_str(), "DGL Error", MB_ICONWARNING | MB_APPLMODAL);
+    // Only show each message once, since an error that happens every frame would never stop showing them
+    if (mShownMessages.insert(msg).second)
+        MessageBox((HWND)gWinSys->GetNativeHandle(), msg.c_str(), "DGL Error", MB_ICONWARNING | MB_APPLMODAL);
 
-    DebugBreak();
+    // Without a debugger, this would end the program
+    if (IsDebuggerAttached())
+        DebugBreak();
 #else
     // There is no built-in message box, so the error is only printed to stderr.
     // Without a debugger, SIGTRAP would end the program, so only break when one is attached.
