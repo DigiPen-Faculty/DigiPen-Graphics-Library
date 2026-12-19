@@ -183,15 +183,25 @@ void CheckPixel(const DGL_Vec2& position, const DGL_Color& expected, const char*
     HDC memoryDC = CreateCompatibleDC(windowDC);
     HBITMAP bitmap = CreateCompatibleBitmap(windowDC, cWindowWidth, cWindowHeight);
     HGDIOBJ oldBitmap = SelectObject(memoryDC, bitmap);
-    PrintWindow(window, memoryDC, cClientWithGpuContent);
-    COLORREF color = GetPixel(memoryDC, (int)(position.x + cWindowWidth / 2.0f), (int)(cWindowHeight / 2.0f - position.y));
+
+    // Windows can take a moment to show the latest frame, so try again for a while if it doesn't match
+    COLORREF color = 0;
+    bool matches = false;
+    for (int i = 0; i < 50 && !matches; ++i)
+    {
+        if (i > 0)
+            Sleep(20);
+        PrintWindow(window, memoryDC, cClientWithGpuContent);
+        color = GetPixel(memoryDC, (int)(position.x + cWindowWidth / 2.0f), (int)(cWindowHeight / 2.0f - position.y));
+        matches = Near(GetRValue(color), expected.r * 255.0f, 3.0f) &&
+            Near(GetGValue(color), expected.g * 255.0f, 3.0f) && Near(GetBValue(color), expected.b * 255.0f, 3.0f);
+    }
+
     SelectObject(memoryDC, oldBitmap);
     DeleteObject(bitmap);
     DeleteDC(memoryDC);
     ReleaseDC(window, windowDC);
 
-    bool matches = Near(GetRValue(color), expected.r * 255.0f, 3.0f) &&
-        Near(GetGValue(color), expected.g * 255.0f, 3.0f) && Near(GetBValue(color), expected.b * 255.0f, 3.0f);
     Check(matches, description);
     if (!matches)
         printf("       Expected %.0f %.0f %.0f, got %d %d %d\n", expected.r * 255.0f, expected.g * 255.0f,
@@ -219,6 +229,16 @@ void ShowFrames(DrawFunction draw)
 }
 
 //*************************************************************************************************
+// Creates a triangle that is 100 units wide and tall without being scaled
+DGL_Mesh* CreateBigTriangle(const DGL_Color& color)
+{
+    DGL_Graphics_StartMesh();
+    DGL_Graphics_AddTriangle({ -50.0f, -50.0f }, color, { 0, 0 }, { 50.0f, -50.0f }, color, { 0, 0 },
+        { 0.0f, 50.0f }, color, { 0, 0 });
+    return DGL_Graphics_EndMesh();
+}
+
+//*************************************************************************************************
 // Checks the colors and positions of things drawn with different settings
 void CheckDrawing()
 {
@@ -229,10 +249,7 @@ void CheckDrawing()
     const DGL_Color halfBlue{ 0.0f, 0.0f, 1.0f, 0.5f };
 
     // Drawing without setting a transform (this must be checked before anything sets one)
-    DGL_Graphics_StartMesh();
-    DGL_Graphics_AddTriangle({ -50.0f, -50.0f }, white, { 0, 0 }, { 50.0f, -50.0f }, white, { 0, 0 },
-        { 0.0f, 50.0f }, white, { 0, 0 });
-    DGL_Mesh* bigTriangle = DGL_Graphics_EndMesh();
+    DGL_Mesh* bigTriangle = CreateBigTriangle(white);
     DGL_Graphics_SetTexture(gScene.whiteTexture);
     ShowFrames([&]() { DGL_Graphics_DrawMesh(bigTriangle, DGL_DM_TRIANGLELIST); });
     CheckPixel({ 0.0f, 0.0f }, white, "A mesh is drawn at its own size if no transform is set");
@@ -326,6 +343,167 @@ void CheckDrawing()
 }
 
 //*************************************************************************************************
+// Checks that the window is shown once the first frame has been drawn. Must be called before any other
+// frames are run.
+void CheckFirstFrame(const char* description)
+{
+#if defined(_WIN32)
+    HWND window = (HWND)DGL_System_GetNativeWindowHandle();
+#endif
+
+    DGL_System_FrameControl();
+    DGL_System_Update();
+    DGL_Vec2 delta = DGL_Input_GetMousePositionDelta();
+    Check(delta.x == 0.0f && delta.y == 0.0f, "The mouse has no movement on the first frame");
+#if defined(_WIN32)
+    bool hidden = !IsWindowVisible(window);
+#endif
+    DGL_Graphics_StartDrawing();
+    DGL_Graphics_FinishDrawing();
+#if defined(_WIN32)
+    Check(hidden && IsWindowVisible(window), description);
+#else
+    printf("       Skipping: %s (only checked on Windows)\n", description);
+#endif
+}
+
+//*************************************************************************************************
+// Checks that a texture file name can have characters other than English letters
+void CheckTextureFileName()
+{
+    // A red pixel, in the PPM format
+    const unsigned char image[] = { 'P', '6', ' ', '1', ' ', '1', ' ', '2', '5', '5', '\n', 255, 0, 0 };
+    const char* fileName = "dgl_test_\xC3\xA9\xE2\x82\xAC.ppm";
+
+    FILE* file = nullptr;
+#if defined(_WIN32)
+    const wchar_t* wideFileName = L"dgl_test_\u00E9\u20AC.ppm";
+    _wfopen_s(&file, wideFileName, L"wb");
+#else
+    file = fopen(fileName, "wb");
+#endif
+    if (!file)
+    {
+        Check(false, "The texture file for testing was created");
+        return;
+    }
+    fwrite(image, 1, sizeof(image), file);
+    fclose(file);
+
+    DGL_Texture* texture = DGL_Graphics_LoadTexture(fileName);
+    Check(texture != nullptr, "A texture with a UTF-8 file name loads");
+    DGL_Graphics_FreeTexture(&texture);
+
+#if defined(_WIN32)
+    _wremove(wideFileName);
+#else
+    remove(fileName);
+#endif
+}
+
+#if defined(_WIN32)
+//*************************************************************************************************
+// Checks keys and mouse buttons that change more than once in one frame
+void CheckQuickInput(HWND window)
+{
+    PostKey(window, 'T', true);
+    PostKey(window, 'T', false);
+    RunFrame();
+    bool triggered = DGL_Input_KeyDown('T') && DGL_Input_KeyTriggered('T') && DGL_Input_LastKeyTriggered() == 'T';
+    RunFrame();
+    bool released = !DGL_Input_KeyDown('T') && DGL_Input_KeyReleased('T');
+    RunFrame();
+    bool finished = !DGL_Input_KeyDown('T') && !DGL_Input_KeyReleased('T') && !DGL_Input_KeyTriggered('T');
+    Check(triggered && released && finished, "A key tapped within one frame is triggered, then released");
+
+    PostMessageA(window, WM_LBUTTONDOWN, 0, MAKELPARAM(10, 10));
+    PostMessageA(window, WM_LBUTTONUP, 0, MAKELPARAM(10, 10));
+    RunFrame();
+    triggered = DGL_Input_KeyTriggered(DGL_MOUSE_LEFT);
+    RunFrame();
+    released = DGL_Input_KeyReleased(DGL_MOUSE_LEFT);
+    Check(triggered && released, "A mouse button clicked within one frame is triggered, then released");
+
+    PostKey(window, VK_CONTROL, true);
+    PostKey(window, VK_CONTROL, false);
+    RunFrame();
+    triggered = DGL_Input_KeyTriggered(DGL_KEY_LEFT_CONTROL) && DGL_Input_KeyTriggered(DGL_KEY_CONTROL);
+    RunFrame();
+    released = DGL_Input_KeyReleased(DGL_KEY_LEFT_CONTROL) && DGL_Input_KeyReleased(DGL_KEY_CONTROL);
+    Check(triggered && released, "The combined control key matches a quick tap of left control");
+
+    PostKey(window, 'T', true);
+    RunFrame();
+    PostKey(window, 'T', false);
+    PostKey(window, 'T', true);
+    RunFrame();
+    released = DGL_Input_KeyReleased('T');
+    RunFrame();
+    triggered = DGL_Input_KeyTriggered('T');
+    RunFrame();
+    Check(released && triggered && DGL_Input_KeyDown('T') && !DGL_Input_KeyTriggered('T'),
+        "A key released and pressed again within one frame is released, triggered, then stays down");
+    PostKey(window, 'T', false);
+    RunFrame();
+
+    // Switching from one control key to the other within one frame must not release the combined key
+    PostKey(window, VK_CONTROL, true);
+    RunFrame();
+    PostKey(window, VK_CONTROL, false);
+    PostKey(window, VK_CONTROL, true, true);
+    RunFrame();
+    bool stayedDown = DGL_Input_KeyDown(DGL_KEY_CONTROL) && !DGL_Input_KeyTriggered(DGL_KEY_CONTROL);
+    PostKey(window, VK_CONTROL, false, true);
+    RunFrame();
+    Check(stayedDown && DGL_Input_KeyReleased(DGL_KEY_CONTROL), "The combined control key stays down when switching sides");
+}
+#endif
+
+//*************************************************************************************************
+// Shuts down and starts again, checking that nothing carries over. Uses NULL and incomplete values in
+// the init info, which must also work.
+void CheckRestart()
+{
+    DGL_Camera_SetPosition({ 100.0f, 200.0f });
+    DGL_Camera_SetZoom(2.0f);
+    DGL_Camera_SetRotation(1.0f);
+    DGL_Graphics_SetShaderMode(DGL_PSM_CUSTOM, DGL_VSM_CUSTOM);
+#if defined(_WIN32)
+    // Leave a key down
+    PostKey((HWND)DGL_System_GetNativeWindowHandle(), 'K', true);
+    RunFrame();
+#endif
+    TestScene_Free(gScene);
+    DGL_System_Exit();
+    Check(!DGL_System_DoesWindowExist() && !DGL_Input_KeyDown('K'), "Exit closes the window and clears the keys");
+
+    DGL_SysInitInfo info;
+    info.maxFrameRate = 60;
+    info.windowSize = { (float)cWindowWidth, (float)cWindowHeight };
+    info.windowTitle = nullptr;
+    info.defaultPixelShader = nullptr;
+    info.defaultVertexShader = nullptr;
+    info.defaultShaderPath = "shaders";
+    bool started = DGL_System_Init(info);
+    Check(started, "Init works again after Exit, with NULL names and no slash after the shader folder");
+    if (!started || !TestScene_Create(gScene))
+        return;
+
+    CheckFirstFrame("The window is shown after the first frame when starting again");
+    DGL_Vec2 position = DGL_Camera_GetPosition();
+    Check(position.x == 0.0f && position.y == 0.0f && DGL_Camera_GetZoom() == 1.0f &&
+        DGL_Camera_GetRotation() == 0.0f, "The camera goes back to its defaults after Exit");
+
+    // Use the default shader mode and transform
+    const DGL_Color white{ 1.0f, 1.0f, 1.0f, 1.0f };
+    DGL_Mesh* bigTriangle = CreateBigTriangle(white);
+    DGL_Graphics_SetTexture(gScene.whiteTexture);
+    ShowFrames([&]() { DGL_Graphics_DrawMesh(bigTriangle, DGL_DM_TRIANGLELIST); });
+    CheckPixel({ 0.0f, 0.0f }, white, "Drawing settings go back to their defaults after Exit");
+    DGL_Graphics_FreeMesh(&bigTriangle);
+}
+
+//*************************************************************************************************
 // Checks that mistakes are reported instead of causing problems
 void CheckErrors()
 {
@@ -340,13 +518,25 @@ void CheckErrors()
     DGL_Mesh* mesh = DGL_Graphics_EndMeshIndexed(indices, 3);
     Check(!mesh && strstr(DGL_System_GetLastError(), "index 3 is out of range"), "An index that is too large is an error");
     DGL_Graphics_FreeMesh(&mesh);
+
+    DGL_Texture* texture = DGL_Graphics_CreateRenderTexture(1000000, 1);
+    Check(!texture && strstr(DGL_System_GetLastError(), "largest size"), "A texture that is too large is an error");
+    DGL_Graphics_FreeTexture(&texture);
+
+    void* window = DGL_System_GetNativeWindowHandle();
+    Check(!DGL_System_Init(DGL_SysInitInfo{}) && strstr(DGL_System_GetLastError(), "without calling DGL_System_Exit"),
+        "Calling Init twice is an error");
+    Check(DGL_System_DoesWindowExist() && DGL_System_GetNativeWindowHandle() == window,
+        "Calling Init twice keeps the original window");
 #endif
 }
 
 //*************************************************************************************************
 void RunSelfTest()
 {
+    CheckFirstFrame("The window is shown after the first frame is drawn");
     CheckDrawing();
+    CheckTextureFileName();
 
 #if defined(_WIN32)
     HWND window = (HWND)DGL_System_GetNativeWindowHandle();
@@ -414,6 +604,8 @@ void RunSelfTest()
     CheckMouseButton(window, WM_LBUTTONDOWN, WM_LBUTTONUP, DGL_MOUSE_LEFT, "Left");
     CheckMouseButton(window, WM_RBUTTONDOWN, WM_RBUTTONUP, DGL_MOUSE_RIGHT, "Right");
     CheckMouseButton(window, WM_MBUTTONDOWN, WM_MBUTTONUP, DGL_MOUSE_MIDDLE, "Middle");
+
+    CheckQuickInput(window);
 
     // Mouse wheel
     PostMessageA(window, WM_MOUSEWHEEL, MAKEWPARAM(0, 2 * WHEEL_DELTA), 0);
@@ -510,6 +702,22 @@ void RunSelfTest()
         RunFrame();
     ShowWindow(window, SW_RESTORE);
     Check(WaitForSize(640, 480), "Restoring from minimized restores the size");
+
+    // Change the size and go fullscreen while minimized
+    ShowWindow(window, SW_MINIMIZE);
+    RunFrame();
+    DGL_Window_SetSize(700, 500);
+    Check(WaitForSize(700, 500), "SetSize works while the window is minimized");
+    origin = { 0, 0 };
+    ClientToScreen(window, &origin);
+    Check(origin.x == 120 && origin.y == 140, "SetSize keeps the position of a minimized window");
+    ShowWindow(window, SW_MINIMIZE);
+    RunFrame();
+    DGL_Window_SetFullscreen(true);
+    for (int i = 0; i < 10; ++i)
+        RunFrame();
+    DGL_Window_SetFullscreen(false);
+    Check(WaitForSize(700, 500), "Going fullscreen while minimized keeps the size to go back to");
 #endif
 
     // Back to the original size for the end of the test
@@ -518,12 +726,14 @@ void RunSelfTest()
     for (int i = 0; i < 10; ++i)
         RunFrame();
 
-    Check(NoErrors(), "No DGL errors were reported");
-    CheckErrors();
-
     // Closing
     DGL_System_CloseWindow();
     Check(!DGL_System_DoesWindowExist(), "CloseWindow makes DoesWindowExist return false");
+
+    CheckRestart();
+
+    Check(NoErrors(), "No DGL errors were reported");
+    CheckErrors();
 }
 
 //*************************************************************************************************

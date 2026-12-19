@@ -281,6 +281,7 @@ typedef enum
 // Initializes the DGL using the specified options.
 // This will create the window and initialize graphics and the framerate controller.
 // Returns true if successful, or false if there was a problem with initialization.
+// After this succeeds, DGL_System_Exit must be called before it can be called again.
 DGL_API bool DGL_System_Init(const DGL_SysInitInfo& sysInitInfo);
 
 // Resets the framerate controller back to the initial state.
@@ -402,6 +403,7 @@ DGL_API void DGL_Graphics_FreeVertexShader(DGL_VertexShader** shader);
 // *** Textures ***********************************************************************************
 
 // Loads a texture with the provided name and path into memory.
+// File names with characters other than English letters must be in UTF-8.
 // Returns a pointer to the new texture instance.
 DGL_API DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName);
 
@@ -520,7 +522,7 @@ DGL_API int DGL_Input_GetMouseScrollDelta(void);
 // Returns the current X and Y position of the mouse, in screen coordinates.
 DGL_API DGL_Vec2 DGL_Input_GetMousePosition(void);
 
-// Returns the change in mouse position from last frame to this frame.
+// Returns the change in mouse position from last frame to this frame. This is 0 on the first frame.
 DGL_API DGL_Vec2 DGL_Input_GetMousePositionDelta(void);
 
 // Returns TRUE if the specified key is currently down, and FALSE if it is not.
@@ -528,6 +530,7 @@ DGL_API DGL_Vec2 DGL_Input_GetMousePositionDelta(void);
 DGL_API bool DGL_Input_KeyDown(unsigned char key);
 
 // Returns TRUE if the specified key is currently down but was not down last frame, and FALSE if not.
+// If a key is pressed and released within one frame, it is triggered on that frame and released on the next.
 // Use a DGL_KeyCode value (such as DGL_KEY_SPACE or DGL_MOUSE_LEFT) or an uppercase character (such as 'A').
 DGL_API bool DGL_Input_KeyTriggered(unsigned char key);
 
