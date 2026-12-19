@@ -256,9 +256,20 @@ ShaderManager::~ShaderManager() = default;
 //*************************************************************************************************
 bool ShaderManager::Initialize(const DGL_SysInitInfo& sysInitInfo)
 {
-    std::string shaderPath{ sysInitInfo.defaultShaderPath };
-    mVertexShader = LoadVertexShader(shaderPath + sysInitInfo.defaultVertexShader);
-    mPixelShader = LoadPixelShader(shaderPath + sysInitInfo.defaultPixelShader);
+    // Use the normal values for anything that was set to NULL
+    const DGL_SysInitInfo defaults;
+    string path = sysInitInfo.defaultShaderPath ? sysInitInfo.defaultShaderPath : defaults.defaultShaderPath;
+    const char* vertexName = sysInitInfo.defaultVertexShader ? sysInitInfo.defaultVertexShader :
+        defaults.defaultVertexShader;
+    const char* pixelName = sysInitInfo.defaultPixelShader ? sysInitInfo.defaultPixelShader :
+        defaults.defaultPixelShader;
+
+    // Add the slash between the folder and the file name if there isn't one
+    if (!path.empty() && path.back() != '/' && path.back() != '\\')
+        path += '/';
+
+    mVertexShader = LoadVertexShader(path + vertexName);
+    mPixelShader = LoadPixelShader(path + pixelName);
 
     return mVertexShader && mPixelShader;
 }
@@ -270,6 +281,8 @@ void ShaderManager::ShutDown()
     mPixelShader.reset();
     mPixelCustomShader = nullptr;
     mVertexCustomShader = nullptr;
+    mCurrentPixelShaderMode = DGL_PSM_DEFAULT;
+    mCurrentVertexShaderMode = DGL_VSM_DEFAULT;
     mCompiler.reset();
 }
 

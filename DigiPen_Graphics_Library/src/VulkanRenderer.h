@@ -144,6 +144,9 @@ private:
         size_t operator()(const PipelineKey& key) const;
     };
 
+    // Creates the semaphore that is signaled when a frame's swap chain image is ready
+    bool CreateImageAvailableSemaphore(FrameData& frame);
+
     // Initialization steps. Each returns false if there was an error.
     bool CreateInstance();
     bool ChooseDevice();
@@ -193,6 +196,8 @@ private:
     PFN_vkCmdPushDescriptorSetKHR mCmdPushDescriptorSet{ nullptr };
     bool mHasBresenhamLines{ false };
     VkDeviceSize mUniformAlignment{ 256 };
+    // The largest width or height the GPU supports for textures
+    uint32_t mMaxImageSize{ 0 };
 
     // Swap chain objects
     VkSwapchainKHR mSwapchain{ VK_NULL_HANDLE };

@@ -41,6 +41,8 @@ DGL_RESTORE_WARNINGS
 // The stb_image implementation is compiled here
 DGL_DISABLE_WARNINGS
 #define STB_IMAGE_IMPLEMENTATION
+// File names are UTF-8 on every platform
+#define STBI_WINDOWS_UTF8
 #include <stb_image.h>
 DGL_RESTORE_WARNINGS
 
@@ -505,6 +507,7 @@ bool VulkanRenderer::ChooseDevice()
             mQueueFamily = queueFamily;
             mHasBresenhamLines = hasLineExtension && supported.lineRasterization.bresenhamLines;
             mUniformAlignment = std::max<VkDeviceSize>(props.limits.minUniformBufferOffsetAlignment, 16);
+            mMaxImageSize = props.limits.maxImageDimension2D;
         }
     }
 
@@ -592,6 +595,15 @@ bool VulkanRenderer::CreateDevice()
 }
 
 //*************************************************************************************************
+bool VulkanRenderer::CreateImageAvailableSemaphore(FrameData& frame)
+{
+    frame.imageAvailable = VK_NULL_HANDLE;
+    VkSemaphoreCreateInfo semaphoreInfo{ VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
+    return CheckResult(vkCreateSemaphore(mDevice, &semaphoreInfo, nullptr, &frame.imageAvailable),
+        "Problem creating semaphore.");
+}
+
+//*************************************************************************************************
 bool VulkanRenderer::CreateFrameObjects()
 {
     for (FrameData& frame : mFrames)
@@ -610,9 +622,7 @@ bool VulkanRenderer::CreateFrameObjects()
             "Problem creating command buffer."))
             return false;
 
-        VkSemaphoreCreateInfo semaphoreInfo{ VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO };
-        if (!CheckResult(vkCreateSemaphore(mDevice, &semaphoreInfo, nullptr, &frame.imageAvailable),
-            "Problem creating semaphore."))
+        if (!CreateImageAvailableSemaphore(frame))
             return false;
     }
 
@@ -1043,6 +1053,12 @@ void VulkanRenderer::EndUpdate()
         // Nothing will signal the render finished semaphore, so the image can't be presented.
         // Recreating the swap chain on the next frame gets every image back.
         mSwapchainDirty = true;
+
+        // Nothing will wait for the image available semaphore either. It can't be used again while it's
+        // signaled, so replace it.
+        vkDeviceWaitIdle(mDevice);
+        vkDestroySemaphore(mDevice, frame.imageAvailable, nullptr);
+        CreateImageAvailableSemaphore(frame);
         return;
     }
     frame.submitValue = ++mSubmitCount;
@@ -1061,6 +1077,9 @@ void VulkanRenderer::EndUpdate()
         CheckResult(result, "Problem presenting the swap chain image.");
 
     mFrameIndex = (mFrameIndex + 1) % cFramesInFlight;
+
+    // The window starts hidden, so show it now that there is something to see
+    gWinSys->FrameShown();
 }
 
 //*************************************************************************************************
@@ -1251,6 +1270,14 @@ void VulkanRenderer::DestroyBuffer(const GpuBuffer& buffer)
 bool VulkanRenderer::CreateImage(uint32_t width, uint32_t height, VkFormat format, bool renderTarget,
     const void* pixels, GpuImage& image)
 {
+    if (width > mMaxImageSize || height > mMaxImageSize)
+    {
+        gError->SetError("Can't create a " + std::to_string(width) + "x" + std::to_string(height) +
+            " texture. The largest size this GPU supports is " + std::to_string(mMaxImageSize) + "x" +
+            std::to_string(mMaxImageSize) + ".");
+        return false;
+    }
+
     // Create the image in GPU memory
     VkImageCreateInfo imageInfo{ VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
     imageInfo.imageType = VK_IMAGE_TYPE_2D;
