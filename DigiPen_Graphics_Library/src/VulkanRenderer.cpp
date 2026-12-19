@@ -95,7 +95,7 @@ namespace Texture
     {
         auto texture = std::make_unique<DGL_Texture>();
         if (!gGraphics->Renderer.CreateImage((uint32_t)width, (uint32_t)height,
-            gGraphics->Renderer.GetRenderTextureFormat(), true, nullptr, texture->image))
+            VulkanRenderer::cRenderTextureFormat, true, nullptr, texture->image))
             return nullptr;
 
         // Drawing to the texture uses a camera at its center, showing the whole texture
@@ -314,7 +314,6 @@ int VulkanRenderer::Initialize(const DGL_SysInitInfo&)
         !CreateDescriptorAndPipelineLayouts())
         return 1;
 
-    ChooseRenderTextureFormat();
 
     if (!CreateSwapchain())
         return 1;
@@ -636,11 +635,11 @@ bool VulkanRenderer::CreateFrameObjects()
         "Problem creating timeline semaphore."))
         return false;
 
-    // Command pool for running commands immediately (uploading textures, etc.)
+    // Command pool for uploading and clearing textures
     VkCommandPoolCreateInfo poolInfo{ VK_STRUCTURE_TYPE_COMMAND_POOL_CREATE_INFO };
     poolInfo.flags = VK_COMMAND_POOL_CREATE_TRANSIENT_BIT;
     poolInfo.queueFamilyIndex = mQueueFamily;
-    return CheckResult(vkCreateCommandPool(mDevice, &poolInfo, nullptr, &mImmediateCommandPool),
+    return CheckResult(vkCreateCommandPool(mDevice, &poolInfo, nullptr, &mUploadCommandPool),
         "Problem creating command pool.");
 }
 
@@ -713,21 +712,6 @@ bool VulkanRenderer::CreateDescriptorAndPipelineLayouts()
         return false;
 
     return true;
-}
-
-//*************************************************************************************************
-void VulkanRenderer::ChooseRenderTextureFormat()
-{
-    // Use 32-bit float channels if the GPU can render to, blend, and filter them, otherwise 16-bit floats
-    // (which every GPU supports)
-    const VkFormatFeatureFlags needed = VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BIT |
-        VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
-        VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT | VK_FORMAT_FEATURE_TRANSFER_DST_BIT;
-
-    VkFormatProperties props;
-    vkGetPhysicalDeviceFormatProperties(mPhysicalDevice, VK_FORMAT_R32G32B32A32_SFLOAT, &props);
-    mRenderTextureFormat = (props.optimalTilingFeatures & needed) == needed ?
-        VK_FORMAT_R32G32B32A32_SFLOAT : VK_FORMAT_R16G16B16A16_SFLOAT;
 }
 
 //*************************************************************************************************
@@ -864,6 +848,10 @@ void VulkanRenderer::Release()
         vkDeviceWaitIdle(mDevice);
         ProcessPendingDeletions(true);
 
+        // Uploads that were never submitted (their commands are destroyed with the command pool)
+        for (const GpuBuffer& buffer : mUploadBuffers)
+            vmaDestroyBuffer(mAllocator, buffer.handle, buffer.allocation);
+
         for (auto& [key, pipeline] : mPipelines)
             vkDestroyPipeline(mDevice, pipeline, nullptr);
         mPipelines.clear();
@@ -891,7 +879,7 @@ void VulkanRenderer::Release()
         }
 
         vkDestroySemaphore(mDevice, mTimeline, nullptr);
-        vkDestroyCommandPool(mDevice, mImmediateCommandPool, nullptr);
+        vkDestroyCommandPool(mDevice, mUploadCommandPool, nullptr);
 
         DestroySwapchainObjects();
         vkDestroySwapchainKHR(mDevice, mSwapchain, nullptr);
@@ -1006,9 +994,13 @@ void VulkanRenderer::EndUpdate()
 
     mUpdateStarted = false;
 
-    // Nothing was recorded if the window is minimized
+    // Nothing was recorded if the window is minimized. Submit any uploads now, since it could be a long
+    // time until the next frame that is drawn.
     if (!mFrameActive)
+    {
+        SubmitUploads(true);
         return;
+    }
     mFrameActive = false;
 
     FrameData& frame = mFrames[mFrameIndex];
@@ -1024,6 +1016,9 @@ void VulkanRenderer::EndUpdate()
     // Make sure the GPU sees the constant buffer data
     for (size_t i = 0; i <= frame.uniformBlockIndex && i < frame.uniformBlocks.size(); ++i)
         vmaFlushAllocation(mAllocator, frame.uniformBlocks[i].buffer.allocation, 0, VK_WHOLE_SIZE);
+
+    // Upload any new textures first, since this frame might use them
+    SubmitUploads(false);
 
     // Submit the commands, waiting for the image to be available. When finished, signal that the
     // image can be presented, and move the timeline to this frame's value.
@@ -1312,35 +1307,42 @@ bool VulkanRenderer::CreateImage(uint32_t width, uint32_t height, VkFormat forma
     if (pixels && !CreateBuffer(pixels, (VkDeviceSize)width * height * 4, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, staging))
         return false;
 
+    VkCommandBuffer commandBuffer = GetUploadCommands();
+    if (!commandBuffer)
+    {
+        if (staging.handle)
+            vmaDestroyBuffer(mAllocator, staging.handle, staging.allocation);
+        return false;
+    }
+
     // Fill the image with the pixels (or clear it), then get it ready for sampling
-    bool success = RunImmediateCommands([&](VkCommandBuffer commandBuffer)
-        {
-            TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-            if (pixels)
-            {
-                VkBufferImageCopy region{};
-                region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
-                region.imageExtent = { width, height, 1 };
-                vkCmdCopyBufferToImage(commandBuffer, staging.handle, image.handle,
-                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
-            }
-            else
-            {
-                VkClearColorValue clearColor{};
-                VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-                vkCmdClearColorImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                    &clearColor, 1, &range);
-            }
-            TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
-        });
+    TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    if (pixels)
+    {
+        VkBufferImageCopy region{};
+        region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
+        region.imageExtent = { width, height, 1 };
+        vkCmdCopyBufferToImage(commandBuffer, staging.handle, image.handle,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
 
-    // The commands are finished, so the staging buffer can be destroyed now
-    if (staging.handle)
-        vmaDestroyBuffer(mAllocator, staging.handle, staging.allocation);
-
+        // The buffer is destroyed once the copy is finished
+        mUploadBuffers.push_back(staging);
+        mUploadSize += (VkDeviceSize)width * height * 4;
+    }
+    else
+    {
+        VkClearColorValue clearColor{};
+        VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+        vkCmdClearColorImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            &clearColor, 1, &range);
+    }
+    TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
     image.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-    return success;
+
+    if (mUploadSize >= cMaxUploadSize)
+        return SubmitUploads(true);
+    return true;
 }
 
 //*************************************************************************************************
@@ -1365,31 +1367,25 @@ void VulkanRenderer::DestroyImage(const GpuImage& image)
 //*************************************************************************************************
 void VulkanRenderer::ClearImage(const GpuImage& image, const DGL_Color& color)
 {
-    auto record = [&](VkCommandBuffer commandBuffer)
-        {
-            TransitionImage(commandBuffer, image.handle, image.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
-            image.layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-
-            VkClearColorValue clearColor{ { color.r, color.g, color.b, color.a } };
-            VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
-            vkCmdClearColorImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-                &clearColor, 1, &range);
-        };
-
+    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     if (mFrameActive)
     {
         // Add the clear to this frame's commands (images can't be cleared while rendering)
         EndRendering();
-        record(mFrames[mFrameIndex].commandBuffer);
+        commandBuffer = mFrames[mFrameIndex].commandBuffer;
     }
     else
-        RunImmediateCommands(record);
-}
+        commandBuffer = GetUploadCommands();
+    if (!commandBuffer)
+        return;
 
-//*************************************************************************************************
-VkFormat VulkanRenderer::GetRenderTextureFormat() const
-{
-    return mRenderTextureFormat;
+    TransitionImage(commandBuffer, image.handle, image.layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL);
+    image.layout = VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+
+    VkClearColorValue clearColor{ { color.r, color.g, color.b, color.a } };
+    VkImageSubresourceRange range{ VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    vkCmdClearColorImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+        &clearColor, 1, &range);
 }
 
 //*************************************************************************************************
@@ -1428,35 +1424,67 @@ void VulkanRenderer::DestroyShaderModule(VkShaderModule module)
 }
 
 //*************************************************************************************************
-bool VulkanRenderer::RunImmediateCommands(const std::function<void(VkCommandBuffer)>& record)
+VkCommandBuffer VulkanRenderer::GetUploadCommands()
 {
+    if (mUploadCommands)
+        return mUploadCommands;
+
     VkCommandBufferAllocateInfo allocInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO };
-    allocInfo.commandPool = mImmediateCommandPool;
+    allocInfo.commandPool = mUploadCommandPool;
     allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     allocInfo.commandBufferCount = 1;
-    VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
-    if (!CheckResult(vkAllocateCommandBuffers(mDevice, &allocInfo, &commandBuffer), "Problem creating command buffer."))
-        return false;
+    if (!CheckResult(vkAllocateCommandBuffers(mDevice, &allocInfo, &mUploadCommands), "Problem creating command buffer."))
+    {
+        mUploadCommands = VK_NULL_HANDLE;
+        return VK_NULL_HANDLE;
+    }
 
     VkCommandBufferBeginInfo beginInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
     beginInfo.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
-    vkBeginCommandBuffer(commandBuffer, &beginInfo);
-    record(commandBuffer);
-    vkEndCommandBuffer(commandBuffer);
+    vkBeginCommandBuffer(mUploadCommands, &beginInfo);
+    return mUploadCommands;
+}
 
+//*************************************************************************************************
+bool VulkanRenderer::SubmitUploads(bool wait)
+{
+    if (!mUploadCommands)
+        return true;
+
+    vkEndCommandBuffer(mUploadCommands);
+
+    // This doesn't signal the timeline. The queue runs submits in order, so the uploads are finished
+    // when the next frame is.
     VkCommandBufferSubmitInfo commandInfo{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO };
-    commandInfo.commandBuffer = commandBuffer;
+    commandInfo.commandBuffer = mUploadCommands;
     VkSubmitInfo2 submitInfo{ VK_STRUCTURE_TYPE_SUBMIT_INFO_2 };
     submitInfo.commandBufferInfoCount = 1;
     submitInfo.pCommandBufferInfos = &commandInfo;
-
-    // The queue runs submits in order, so these commands finish after any earlier frames anyway.
-    // Waiting for the whole queue costs nothing extra and doesn't need a fence.
     bool success = CheckResult(vkQueueSubmit2(mQueue, 1, &submitInfo, VK_NULL_HANDLE), "Problem submitting commands.");
-    if (success)
-        vkQueueWaitIdle(mQueue);
 
-    vkFreeCommandBuffers(mDevice, mImmediateCommandPool, 1, &commandBuffer);
+    auto destroy = [this, commands = mUploadCommands, buffers = mUploadBuffers]()
+        {
+            for (const GpuBuffer& buffer : buffers)
+                vmaDestroyBuffer(mAllocator, buffer.handle, buffer.allocation);
+            vkFreeCommandBuffers(mDevice, mUploadCommandPool, 1, &commands);
+        };
+    if (wait)
+    {
+        vkQueueWaitIdle(mQueue);
+        destroy();
+    }
+    else
+        DestroyLater(destroy);
+
+    mUploadCommands = VK_NULL_HANDLE;
+    mUploadBuffers.clear();
+    mUploadSize = 0;
+
+    // If no frame is being recorded, nothing is using the objects waiting to be destroyed. They can't
+    // be left for later, because no frames are submitted while the window is minimized.
+    if (wait && !mFrameActive)
+        ProcessPendingDeletions(true);
+
     return success;
 }
 
@@ -1674,9 +1702,9 @@ bool VulkanRenderer::AllocateUniformData(VkBuffer& buffer, VkDeviceSize& offset)
 //*************************************************************************************************
 void VulkanRenderer::DestroyLater(std::function<void()> destroy)
 {
-    // The last frame that might use the object is the one being recorded (which will be submitted
-    // with the next value), or the last one submitted if no frame is being recorded
-    uint64_t submitValue = mFrameActive ? mSubmitCount + 1 : mSubmitCount;
+    // If a frame or uploads are being recorded, they might use the object, and they will be finished
+    // when the timeline reaches the next value. Otherwise, the last frame submitted might use it.
+    uint64_t submitValue = mFrameActive || mUploadCommands ? mSubmitCount + 1 : mSubmitCount;
     mPendingDeletions.push_back({ submitValue, std::move(destroy) });
 }
 

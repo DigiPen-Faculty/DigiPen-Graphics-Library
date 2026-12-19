@@ -76,14 +76,14 @@ public:
     // Clears an image created as a render target to the specified color
     void ClearImage(const GpuImage& image, const DGL_Color& color);
 
-    // Returns the format to use for render textures
-    VkFormat GetRenderTextureFormat() const;
-
     // Creates a shader module from SPIR-V code
     VkShaderModule CreateShaderModule(const vector<uint32_t>& spirv);
 
     // Destroys the shader module (and any pipelines using it) once the GPU is no longer using it
     void DestroyShaderModule(VkShaderModule module);
+
+    // The format to use for render textures. Every GPU can draw to, blend, and filter it.
+    static constexpr VkFormat cRenderTextureFormat{ VK_FORMAT_R16G16B16A16_SFLOAT };
 
     // Stores the constant buffer data that will be applied
     DGL_ConstantBuffer mConstantBuffer;
@@ -97,6 +97,9 @@ private:
 
     // The size of each block of memory used for constant buffer data
     static constexpr VkDeviceSize cUniformBlockSize{ 256 * 1024 };
+
+    // Uploads are submitted early if they reach this size, to limit how much memory they use
+    static constexpr VkDeviceSize cMaxUploadSize{ 64 * 1024 * 1024 };
 
     // A block of memory for constant buffer data
     struct UniformBlock
@@ -154,15 +157,18 @@ private:
     bool CreateFrameObjects();
     bool CreateSamplers();
     bool CreateDescriptorAndPipelineLayouts();
-    void ChooseRenderTextureFormat();
 
     // Creates the swap chain (replacing the existing one). Returns false if there was an error.
     bool CreateSwapchain();
     // Destroys the swap chain image views and semaphores
     void DestroySwapchainObjects();
 
-    // Runs the commands recorded by the function immediately, and waits for them to finish
-    bool RunImmediateCommands(const function<void(VkCommandBuffer)>& record);
+    // Returns the command buffer for uploads, which is submitted just before the next frame's commands
+    // (so loading textures doesn't wait for the GPU). Returns null if there was an error.
+    VkCommandBuffer GetUploadCommands();
+    // Submits the uploads, if there are any. If wait is true, also waits for them to finish and frees
+    // their memory. If wait is false, a frame must be submitted next. Returns false if there was an error.
+    bool SubmitUploads(bool wait);
 
     // Records a layout transition for the image
     void TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
@@ -179,7 +185,8 @@ private:
     // Gets space for the constant buffer data in the current frame's memory
     bool AllocateUniformData(VkBuffer& buffer, VkDeviceSize& offset);
 
-    // Adds an object to be destroyed once the GPU is no longer using it
+    // Adds an object to be destroyed once the GPU is no longer using it (including any commands that
+    // haven't been submitted yet)
     void DestroyLater(function<void()> destroy);
     // Destroys objects the GPU is no longer using (or all of them, if waitForAll is true)
     void ProcessPendingDeletions(bool waitForAll);
@@ -221,14 +228,18 @@ private:
     // Objects waiting to be destroyed, in order of submitValue
     vector<PendingDeletion> mPendingDeletions;
 
-    // Command pool for running commands immediately
-    VkCommandPool mImmediateCommandPool{ VK_NULL_HANDLE };
+    // Upload objects
+    VkCommandPool mUploadCommandPool{ VK_NULL_HANDLE };
+    // The commands waiting to be submitted, or null if there aren't any
+    VkCommandBuffer mUploadCommands{ VK_NULL_HANDLE };
+    // The buffers being copied from by the upload commands, and their total size
+    vector<GpuBuffer> mUploadBuffers;
+    VkDeviceSize mUploadSize{ 0 };
 
     // Pipeline objects
     VkDescriptorSetLayout mDescriptorSetLayout{ VK_NULL_HANDLE };
     VkPipelineLayout mPipelineLayout{ VK_NULL_HANDLE };
     unordered_map<PipelineKey, VkPipeline, PipelineKeyHash> mPipelines;
-    VkFormat mRenderTextureFormat{ VK_FORMAT_R32G32B32A32_SFLOAT };
 
     // Samplers for each sample mode (linear, point) and address mode (wrap, mirror, clamp, mirror once)
     VkSampler mSamplers[2][4]{};

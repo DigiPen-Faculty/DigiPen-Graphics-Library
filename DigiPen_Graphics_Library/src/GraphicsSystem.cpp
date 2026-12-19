@@ -8,6 +8,7 @@
 
 #include "GraphicsSystem.h"
 #include "InternalTypes.h"
+#include <cmath>
 #include <sstream>
 #include "DGLMath.h"
 #include "Error.h"
@@ -538,26 +539,15 @@ void GraphicsSystem::CreateTransformMatrix()
     if (!mCreateMatrix)
         return;
 
-    // Create the scale matrix
-    DGL_Mat4 scaleMatrix;
-    Matrix_SetToIdentity(scaleMatrix);
-    scaleMatrix.m[0][0] = mDrawScale.x;
-    scaleMatrix.m[1][1] = mDrawScale.y;
-
-    // Create the rotation matrix
-    DGL_Mat4 rotationMatrix = Matrix_RotateZ(mDrawRotation);
-
-    // Create the translation matrix
-    DGL_Mat4 txMatrix;
-    Matrix_SetToIdentity(txMatrix);
-    txMatrix.m[0][3] = mDrawPosition.x;
-    txMatrix.m[1][3] = mDrawPosition.y;
-
-    // Multiply all matrices together
-    DGL_Mat4 result = Matrix_Multiply(Matrix_Multiply(txMatrix, rotationMatrix), scaleMatrix);
-
-    // Set the transform matrix on the constant buffer
-    Renderer.mConstantBuffer.transformMatrix = result;
+    // This is the same as multiplying the translation, rotation, and scale matrices
+    const float cosine = cosf(mDrawRotation);
+    const float sine = sinf(mDrawRotation);
+    Renderer.mConstantBuffer.transformMatrix = {
+        cosine * mDrawScale.x,  -sine * mDrawScale.y,   0.0f,   mDrawPosition.x,
+        sine * mDrawScale.x,    cosine * mDrawScale.y,  0.0f,   mDrawPosition.y,
+        0.0f,                   0.0f,                   1.0f,   0.0f,
+        0.0f,                   0.0f,                   0.0f,   1.0f
+    };
 
     mCreateMatrix = false;
 }

@@ -19,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <vector>
 
 // Windows is only used by the self-test to send input to the window and check window state.
 // On other platforms, the self-test skips the input and native window checks.
@@ -368,6 +369,123 @@ void CheckFirstFrame(const char* description)
 }
 
 //*************************************************************************************************
+// Creates a square texture filled with one color
+DGL_Texture* CreateColorTexture(int size, unsigned char red, unsigned char green, unsigned char blue)
+{
+    std::vector<unsigned char> pixels((size_t)size * size * 4, 255);
+    for (size_t i = 0; i < pixels.size(); i += 4)
+    {
+        pixels[i] = red;
+        pixels[i + 1] = green;
+        pixels[i + 2] = blue;
+    }
+    return DGL_Graphics_LoadTextureFromMemory(pixels.data(), size, size);
+}
+
+//*************************************************************************************************
+// Checks that textures can be created, cleared, and freed at any time
+void CheckLoading()
+{
+    const DGL_Color white{ 1.0f, 1.0f, 1.0f, 1.0f };
+    const DGL_Color red{ 1.0f, 0.0f, 0.0f, 1.0f };
+    const DGL_Color green{ 0.0f, 1.0f, 0.0f, 1.0f };
+    const DGL_Color blue{ 0.0f, 0.0f, 1.0f, 1.0f };
+    auto drawTexture = [&](const DGL_Texture* texture, float x)
+        {
+            DGL_Graphics_SetTexture(texture);
+            DrawSquare(gScene.whiteSquare, { x, 0.0f }, 80.0f, white);
+        };
+
+    // Between frames, including one that is freed before any frame is drawn
+    DGL_Texture* unused = CreateColorTexture(64, 255, 255, 255);
+    DGL_Texture* first = CreateColorTexture(64, 255, 0, 0);
+    DGL_Graphics_FreeTexture(&unused);
+    DGL_Texture* target = DGL_Graphics_CreateRenderTexture(64, 64);
+    DGL_Graphics_ClearRenderTexture(target, red);
+    DGL_Graphics_ClearRenderTexture(target, green);
+    ShowFrames([&]() { drawTexture(first, -100.0f); drawTexture(target, 100.0f); });
+    CheckPixel({ -100.0f, 0.0f }, red, "A texture created between frames is drawn");
+    CheckPixel({ 100.0f, 0.0f }, green, "A render texture cleared between frames keeps the last color");
+
+    // While drawing, freeing each texture right after it is used
+    ShowFrames([&]()
+        {
+            drawTexture(first, -100.0f);
+            DGL_Texture* temporary = CreateColorTexture(64, 0, 0, 255);
+            drawTexture(temporary, 100.0f);
+            DGL_Graphics_FreeTexture(&temporary);
+        });
+    CheckPixel({ 100.0f, 0.0f }, blue, "A texture can be created, drawn, and freed in one frame");
+
+    // Enough at once that they can't all wait for the next frame (16 MB each), between frames and
+    // while drawing
+    std::vector<DGL_Texture*> textures;
+    auto createMany = [&]()
+        {
+            for (int i = 0; i < 6; ++i)
+                textures.push_back(CreateColorTexture(2048, i == 0 ? 255 : 0, i == 5 ? 255 : 0, 0));
+        };
+    auto freeMany = [&]()
+        {
+            for (DGL_Texture*& texture : textures)
+                DGL_Graphics_FreeTexture(&texture);
+            textures.clear();
+        };
+    createMany();
+    ShowFrames([&]() { drawTexture(textures[0], -100.0f); drawTexture(textures[5], 100.0f); });
+    CheckPixel({ -100.0f, 0.0f }, red, "The first of many large textures is drawn");
+    CheckPixel({ 100.0f, 0.0f }, green, "The last of many large textures is drawn");
+    freeMany();
+    ShowFrames([&]()
+        {
+            drawTexture(target, 0.0f);
+            freeMany();
+            createMany();
+            drawTexture(textures[0], -100.0f);
+            drawTexture(textures[5], 100.0f);
+        });
+    CheckPixel({ -100.0f, 0.0f }, red, "The first of many large textures created while drawing is drawn");
+    CheckPixel({ 100.0f, 0.0f }, green, "The last of many large textures created while drawing is drawn");
+    freeMany();
+
+#if defined(_WIN32)
+    // While the window is minimized
+    HWND window = (HWND)DGL_System_GetNativeWindowHandle();
+    ShowWindow(window, SW_MINIMIZE);
+    RunFrame();
+    DGL_Texture* minimized = CreateColorTexture(64, 0, 0, 255);
+    DGL_Graphics_ClearRenderTexture(target, red);
+    for (int i = 0; i < 5; ++i)
+    {
+        DGL_Texture* temporary = CreateColorTexture(64, 255, 255, 255);
+        RunFrame();
+        DGL_Graphics_FreeTexture(&temporary);
+    }
+    ShowWindow(window, SW_RESTORE);
+    WaitForSize(cWindowWidth, cWindowHeight);
+    ShowFrames([&]() { drawTexture(minimized, -100.0f); drawTexture(target, 100.0f); });
+    CheckPixel({ -100.0f, 0.0f }, blue, "A texture created while minimized is drawn after restoring");
+    CheckPixel({ 100.0f, 0.0f }, red, "A render texture cleared while minimized has the right color");
+    DGL_Graphics_FreeTexture(&minimized);
+#endif
+
+    DGL_Graphics_FreeTexture(&first);
+    DGL_Graphics_FreeTexture(&target);
+
+    // A different width and height, turned a quarter of the way around
+    ShowFrames([&]()
+        {
+            DGL_Graphics_SetTexture(gScene.whiteTexture);
+            DrawSquare(gScene.whiteSquare, { 0.0f, 0.0f }, 600.0f, blue);
+            DGL_Graphics_SetCB_TintColor(red);
+            DGL_Graphics_SetCB_TransformData({ 100.0f, 50.0f }, { 200.0f, 40.0f }, 1.57079633f);
+            DGL_Graphics_DrawMesh(gScene.whiteSquare, DGL_DM_TRIANGLELIST);
+        });
+    CheckPixel({ 100.0f, 130.0f }, red, "A rotated mesh is stretched before it is rotated");
+    CheckPixel({ 180.0f, 50.0f }, blue, "A rotated mesh only covers the rotated area");
+}
+
+//*************************************************************************************************
 // Checks that a texture file name can have characters other than English letters
 void CheckTextureFileName()
 {
@@ -536,6 +654,7 @@ void RunSelfTest()
 {
     CheckFirstFrame("The window is shown after the first frame is drawn");
     CheckDrawing();
+    CheckLoading();
     CheckTextureFileName();
 
 #if defined(_WIN32)
