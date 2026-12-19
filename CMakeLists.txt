@@ -11,6 +11,9 @@
 #   cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 #   cmake --build build
 #
+# Test (opens a window for a while, so don't use the computer until it finishes):
+#   ctest --test-dir build --output-on-failure    (add "-C Debug" with Visual Studio)
+#
 # The library, the test and template programs, and their shaders folders are all
 # put in build/bin (build/bin/<Config> with Visual Studio). Run the programs from that folder,
 # since the default shaders are loaded from "shaders/" relative to the working folder.
@@ -27,14 +30,15 @@ if(NOT DEFINED VCPKG_MANIFEST_DIR)
 endif()
 # Match the Visual Studio project: static dependencies with the dynamic C runtime
 if(WIN32 AND NOT DEFINED VCPKG_TARGET_TRIPLET)
-    if(CMAKE_GENERATOR_PLATFORM STREQUAL "Win32")
-        set(VCPKG_TARGET_TRIPLET "x86-windows-static-md" CACHE STRING "")
-    else()
-        set(VCPKG_TARGET_TRIPLET "x64-windows-static-md" CACHE STRING "")
-    endif()
+    set(VCPKG_TARGET_TRIPLET "x64-windows-static-md" CACHE STRING "")
 endif()
 
 project(DGL VERSION 2.0.0 LANGUAGES C CXX)
+
+if(CMAKE_SIZEOF_VOID_P LESS 8)
+    message(FATAL_ERROR "DGL only supports 64-bit builds. Use a 64-bit compiler, "
+        "or add \"-A x64\" to the cmake command with Visual Studio.")
+endif()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -127,3 +131,14 @@ endfunction()
 
 dgl_add_program(DGL_Template DGL_Template_Project)
 dgl_add_program(DGL_Test DGL_Test_Project)
+
+#------------------------------------------------------------------------------------------- Tests
+
+# Run with ctest. The test opens a window and needs it to keep focus, so it can't run at the same time
+# as other tests. The time limit stops it if a debug error message box is waiting for an answer.
+enable_testing()
+add_test(NAME DGL_SelfTest
+    COMMAND DGL_Test --selftest
+    WORKING_DIRECTORY "$<TARGET_FILE_DIR:DGL_Test>"
+)
+set_tests_properties(DGL_SelfTest PROPERTIES RUN_SERIAL TRUE TIMEOUT 120)
