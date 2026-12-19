@@ -103,10 +103,10 @@ DGL_Mat4 CameraObject::GetWorldMatrix() const
 DGL_Mat4 CameraObject::CreateWorldMatrix(const DGL_Vec2& position, float rotation, float width, float height)
 {
     // These matrices are built for row vectors (position * matrix), then the result is transposed
-// for the shaders. This gives the same values as the left-handed DirectXMath functions DGL used
-// before (XMMatrixLookAtLH, XMMatrixRotationAxis, and XMMatrixOrthographicLH).
+    // for the shaders. This gives the same values as the left-handed DirectXMath functions DGL used
+    // before (XMMatrixLookAtLH, XMMatrixRotationAxis, and XMMatrixOrthographicLH).
 
-// The view matrix moves the camera position to the origin
+    // The view matrix moves the camera position to the origin
     DGL_Mat4 viewMatrix;
     Matrix_SetToIdentity(viewMatrix);
     viewMatrix.m[3][0] = -position.x;

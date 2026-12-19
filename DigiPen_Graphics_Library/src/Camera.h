@@ -61,16 +61,12 @@ public:
 private:
     // The current camera position
     DGL_Vec2 mCameraPosition{ 0.0f, 0.0f };
-    // The Z value used when creating the world matrix
-    float mCameraZ{ -10.0f };
     // The rotation value (in radians) applied to the camera
     float mRotation{ 0.0f };
     // The scale used to modify the window size for the world matrix
     float mScale{ 1.0f };
     // The current size of the window
     DGL_Vec2 mWindowSize;
-    // The current view matrix and projection matrix multiplied together
-    DGL_Mat4 mViewProjMatrix;
     // Whether Initialize has been called
     bool mInitialized{ false };
 

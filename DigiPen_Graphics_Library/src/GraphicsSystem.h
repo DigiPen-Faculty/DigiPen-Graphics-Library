@@ -25,8 +25,6 @@ class GraphicsSystem
 public:
     // Sets the global pointer
     GraphicsSystem();
-    // Calls ShutDown if necessary
-    ~GraphicsSystem();
 
     // Initializes the graphics system
     bool Initialize(const DGL_SysInitInfo& sysInitInfo);

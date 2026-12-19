@@ -30,6 +30,9 @@ public:
     // Processes all of the Windows messages
     void Update();
 
+    // Called when a frame has been drawn to the window. Shows the window after the first one.
+    void FrameShown();
+
     // Un-registers the window class
     void ShutDown();
 
@@ -86,6 +89,12 @@ private:
     // Loads the image file and sets it as the window icon
     void SetWindowIcon(const char* fileName) const;
 
+    // Shows the window if it hasn't been shown yet
+    void Show();
+
+    // Returns the window to its normal size if it is minimized or maximized
+    void RestoreIfNeeded() const;
+
     // Sets the GLFW callback functions for the window
     void SetCallbacks() const;
 
@@ -99,7 +108,10 @@ private:
     int mWindowedWidth{ 0 };
     int mWindowedHeight{ 0 };
 
-    bool mFirstFrame{ true };
+    // Whether the window has been shown (it starts out hidden)
+    bool mShown{ false };
+    // Whether Update has been called since the window was created
+    bool mUpdated{ false };
 };
 
 // Global variable for accessing this system

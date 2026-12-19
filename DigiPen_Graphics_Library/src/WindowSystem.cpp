@@ -58,6 +58,8 @@ GLFWmonitor* GetCurrentMonitor(GLFWwindow* window)
     for (int i = 0; i < monitorCount; ++i)
     {
         const GLFWvidmode* mode = glfwGetVideoMode(monitors[i]);
+        if (!mode)
+            continue;
         int monLeft, monTop;
         glfwGetMonitorPos(monitors[i], &monLeft, &monTop);
 
@@ -153,7 +155,12 @@ bool WindowSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
     {
         // Use the primary monitor at its current resolution
         monitor = glfwGetPrimaryMonitor();
-        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+        const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
+        if (!mode)
+        {
+            gError->SetError("Couldn't find a monitor for the fullscreen window.");
+            return false;
+        }
 
         // Center the saved windowed position on the monitor
         glfwGetMonitorPos(monitor, &mWindowedLeft, &mWindowedTop);
@@ -166,7 +173,8 @@ bool WindowSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
     }
 
     // Create the window
-    mWindow = glfwCreateWindow(width, height, sysInitInfo.windowTitle, monitor, nullptr);
+    const char* title = sysInitInfo.windowTitle ? sysInitInfo.windowTitle : "";
+    mWindow = glfwCreateWindow(width, height, title, monitor, nullptr);
     if (!mWindow)
         return false;
 
@@ -185,12 +193,32 @@ void WindowSystem::Update()
     // Process all of the window events (this will call the callback functions)
     glfwPollEvents();
 
-    // Avoids a white screen when window is shown before graphics is set up
-    if (mFirstFrame && mWindow)
-    {
-        mFirstFrame = false;
-        glfwShowWindow(mWindow);
-    }
+#ifdef _WIN32
+    // The window is shown once the first frame has been drawn, so it's never seen empty (white).
+    // If the program hasn't drawn anything by the second update, show it anyway.
+    if (mUpdated)
+        Show();
+#else
+    // Other systems don't all allow drawing to a hidden window (Wayland doesn't), so show it right away
+    Show();
+#endif
+    mUpdated = true;
+}
+
+//*************************************************************************************************
+void WindowSystem::FrameShown()
+{
+    Show();
+}
+
+//*************************************************************************************************
+void WindowSystem::Show()
+{
+    if (mShown || !mWindow)
+        return;
+
+    mShown = true;
+    glfwShowWindow(mWindow);
 }
 
 //*************************************************************************************************
@@ -207,6 +235,9 @@ void WindowSystem::ShutDown()
         glfwTerminate();
         mGlfwInitialized = false;
     }
+
+    mShown = false;
+    mUpdated = false;
 }
 
 //*************************************************************************************************
@@ -313,9 +344,7 @@ void WindowSystem::SetWindowSizeAndPosition(int windowWidth, int windowHeight, i
     if (GetIsFullscreen())
         return;
 
-    // Restore the window if it is minimized or maximized
-    if (glfwGetWindowAttrib(mWindow, GLFW_ICONIFIED) || glfwGetWindowAttrib(mWindow, GLFW_MAXIMIZED))
-        glfwRestoreWindow(mWindow);
+    RestoreIfNeeded();
 
     glfwSetWindowSize(mWindow, windowWidth, windowHeight);
     glfwSetWindowPos(mWindow, windowLeftPos, windowTopPos);
@@ -324,15 +353,23 @@ void WindowSystem::SetWindowSizeAndPosition(int windowWidth, int windowHeight, i
 //*************************************************************************************************
 void WindowSystem::SetWindowSize(int windowWidth, int windowHeight) const
 {
-    if (!mWindow)
+    if (!mWindow || GetIsFullscreen())
         return;
 
-    // Get the current position of the window
+    // Get the current position of the window (a minimized window doesn't have a useful position)
+    RestoreIfNeeded();
     int left, top;
     glfwGetWindowPos(mWindow, &left, &top);
 
     // Set the size and position using the current left and top position
     SetWindowSizeAndPosition(windowWidth, windowHeight, left, top);
+}
+
+//*************************************************************************************************
+void WindowSystem::RestoreIfNeeded() const
+{
+    if (glfwGetWindowAttrib(mWindow, GLFW_ICONIFIED) || glfwGetWindowAttrib(mWindow, GLFW_MAXIMIZED))
+        glfwRestoreWindow(mWindow);
 }
 
 //*************************************************************************************************
@@ -343,13 +380,31 @@ void WindowSystem::SetFullscreen(bool fullscreen)
 
     if (fullscreen)
     {
-        // Save the current position and size so they can be restored later
-        glfwGetWindowPos(mWindow, &mWindowedLeft, &mWindowedTop);
-        glfwGetWindowSize(mWindow, &mWindowedWidth, &mWindowedHeight);
+        // A minimized window has no size or position to save
+        if (glfwGetWindowAttrib(mWindow, GLFW_ICONIFIED))
+            glfwRestoreWindow(mWindow);
 
-        // Make the window fullscreen on the monitor it is currently on, at the current resolution
+        // Find the monitor the window is currently on
         GLFWmonitor* monitor = GetCurrentMonitor(mWindow);
-        const GLFWvidmode* mode = glfwGetVideoMode(monitor);
+        const GLFWvidmode* mode = monitor ? glfwGetVideoMode(monitor) : nullptr;
+        if (!mode)
+        {
+            gError->SetError("Couldn't find a monitor for the fullscreen window.");
+            return;
+        }
+
+        // Save the current position and size so they can be restored later. Some systems take a moment to
+        // restore a minimized window, so keep the previous values if there is still no size.
+        int width, height;
+        glfwGetWindowSize(mWindow, &width, &height);
+        if (width > 0 && height > 0)
+        {
+            mWindowedWidth = width;
+            mWindowedHeight = height;
+            glfwGetWindowPos(mWindow, &mWindowedLeft, &mWindowedTop);
+        }
+
+        // Make the window fullscreen, at the current resolution
         glfwSetWindowMonitor(mWindow, monitor, 0, 0, mode->width, mode->height, mode->refreshRate);
     }
     else

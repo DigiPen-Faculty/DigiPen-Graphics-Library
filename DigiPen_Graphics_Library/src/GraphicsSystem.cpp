@@ -26,13 +26,8 @@ GraphicsSystem::GraphicsSystem()
     gGraphics = this;
 }
 
-//*************************************************************************************************
-GraphicsSystem::~GraphicsSystem()
-{
-    // Check if graphics is currently initialized before shutting down
-    if (mInitialized)
-        ShutDown();
-}
+// There is no destructor that calls ShutDown. If the program ends without calling DGL_System_Exit, the
+// graphics driver may already be unloading, so it isn't safe to use Vulkan. The system cleans up instead.
 
 //*************************************************************************************************
 bool GraphicsSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
@@ -50,7 +45,7 @@ bool GraphicsSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
     mInitialized = true;
 
     // Initialize the shaders and check for any errors
-    if (!mShaderManager.Initialize(sysInitInfo) != 0)
+    if (!mShaderManager.Initialize(sysInitInfo))
     {
         // Release anything that was created
         mShaderManager.ShutDown();
@@ -119,6 +114,13 @@ void GraphicsSystem::ShutDown()
     mShaderManager.ShutDown();
     Renderer.Release();
 
+    // Go back to the default settings, in case graphics is initialized again
+    Camera = CameraObject{};
+    mDrawPosition = { 0, 0 };
+    mDrawScale = { 1, 1 };
+    mDrawRotation = 0;
+    mCreateMatrix = true;
+
     mInitialized = false;
 }
 
@@ -173,7 +175,7 @@ DGL_VertexShader* GraphicsSystem::LoadVertexShader(const char* filename)
 {
     if (!mInitialized)
     {
-        gError->SetError("Graphics is not initialized");
+        gError->SetError("Called DGL_Graphics_LoadVertexShader when Graphics is not initialized.");
         return nullptr;
     }
 
@@ -271,13 +273,13 @@ DGL_Texture* GraphicsSystem::CreateRenderTexture(int width, int height)
 {
     if (!mInitialized)
     {
-        gError->SetError("Called DGL_Graphics_LoadTextureFromMemory when Graphics is not initialized.");
+        gError->SetError("Called DGL_Graphics_CreateRenderTexture when Graphics is not initialized.");
         return nullptr;
     }
 
     if (width <= 0 || height <= 0)
     {
-        gError->SetError("Passed invalid size to DGL_Graphics_LoadTextureFromMemory.");
+        gError->SetError("Passed invalid size to DGL_Graphics_CreateRenderTexture.");
         return nullptr;
     }
 
@@ -472,7 +474,7 @@ void GraphicsSystem::DrawMesh(const DGL_Mesh* mesh, DGL_DrawMode mode)
 {
     if (!mInitialized)
     {
-        gError->SetError("Called DGL_Graphics_DrawMeshToTexture when Graphics is not initialized.");
+        gError->SetError("Called DGL_Graphics_DrawMesh when Graphics is not initialized.");
         return;
     }
 
