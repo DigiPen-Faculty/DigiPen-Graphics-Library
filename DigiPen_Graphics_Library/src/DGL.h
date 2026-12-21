@@ -5,7 +5,7 @@
 //          v2.0.0
 //          Documentation: https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki 
 //
-// Copyright © 2026 DigiPen, All rights reserved.
+// Copyright © 2022 DigiPen, All rights reserved.
 //-------------------------------------------------------------------------------------------------
 
 #pragma once
@@ -26,20 +26,20 @@
 // Struct type definitions
 //*************************************************************************************************
 
-// This struct is used to pass sets of floats to functions and to return data from functions.
+// A 2D vector used to pass sets of floats to functions and to return data from functions.
 typedef struct DGL_Vec2
 {
     float x{ 0 };
     float y{ 0 };
 } DGL_Vec2;
 
-// This struct is used to pass matrix data to functions.
+// A 4x4 matrix used to pass data to functions.
 typedef struct DGL_Mat4
 {
     float m[4][4]{ 0 };
 } DGL_Mat4;
 
-// This struct is used to pass color data to functions. 
+// This struct is used to pass RBGA color data to functions. 
 // Color values should be between 0.0 and 1.0.
 typedef struct DGL_Color
 {
@@ -49,56 +49,63 @@ typedef struct DGL_Color
     float a{ 0 }; // alpha (transparency)
 } DGL_Color;
 
-// This struct is used to tell DGL information it needs to create the window.
+// The initialization data DGL needs to create the window. 
 // It is passed as a parameter to the DGL_System_Init() function.
-// Make sure that all variables in the struct are set correctly.
 typedef struct DGL_SysInitInfo
 {
-    // This specifies the width and height of the window to be created, using X for width.
+    // Specifies the width and height of the window to be created, using X for width.
     // This is the size of the drawable area of the window (not including the title bar and borders).
     // When "fullscreen" is true this is ignored and the monitor's resolution is used.
+    // Can be changed later with DGL_Window_SetSize or DGL_Window_SetSizeAndPosition.
     DGL_Vec2 windowSize{ 1024, 768 };
 
-    // This is used to set the framerate controller's maximum framerate. Use 0 for no maximum.
+    // Sets the framerate controller's maximum framerate. Use 0 for no maximum.
     // The framerate can't be higher than the monitor's refresh rate unless vsync is turned off.
     unsigned int maxFrameRate{ 0 };
 
     // Sets the window title text that will be shown on the top bar of a windowed application.
+    // This setting can't be changed later.
     const char* windowTitle{ "DGL" };
 
-    // Specifies whether a debug console should be created. 
-    // Use TRUE to show the console and FALSE to hide it.
+    // Use true to create a console window along with the game window.
     // This console will display output from stdout and stderr, including printf output.
+    // This setting can't be changed later.
     bool createConsole{ false };
 
     // Use true to create a fullscreen window on the primary monitor, false for a normal window.
+    // Can be changed later with DGL_Window_SetFullscreen.
     bool fullscreen{ false };
 
     // Use true to allow the user to resize the window, false to keep it at a fixed size.
+    // Can be changed later with DGL_Window_SetResizable.
     bool resizable{ true };
 
     // Use true to show the title bar and borders, false for a borderless window.
+    // Can be changed later with DGL_Window_SetDecorated.
     bool decorated{ true };
 
     // The relative path to an image file (such as a .png) to use for the window title bar icon.
-    // Leave as NULL to use the default icon.
+    // Leave as NULL to use the default icon. This setting can't be changed later.
     const char* windowIconFile{ nullptr };
 
-    // This is the name of the default pixel shader file to use. It must exist in the folder
-    // specified in "defaultShaderPath"
+    // The name of the default pixel shader file to use. 
+    // It must exist in the folder specified in "defaultShaderPath".
+    // This setting can't be changed later.
     const char* defaultPixelShader{ "PixelShader.frag" };
 
-    // This is the name of the default vertex shader file to use. It must exist in the folder
-    // specified in "defaultShaderPath"
+    // The name of the default vertex shader file to use. 
+    // It must exist in the folder specified in "defaultShaderPath".
+    // This setting can't be changed later.
     const char* defaultVertexShader{ "VertexShader.vert" };
 
-    // This is the relative path to the folder where the default shader files are located.
+    // The path to the folder where the default shader files are located,
+    // relative to the game executable. This setting can't be changed later.
     const char* defaultShaderPath{ "shaders/" };
 
-    // Use true to wait for the monitor to be ready before showing each frame (vertical sync), false to
-    // show frames as soon as they are finished, which can cause tearing. This can be changed later with
-    // DGL_Graphics_SetVsync.
-    bool vsync{ true };
+    // Specifies whether frames will wait for the monitor to be read (true) 
+    // or will be shown as soon as finished (false).
+    // This can be changed later with DGL_Graphics_SetVsync.
+    bool vsync{ false };
 
 } DGL_SysInitInfo;
 
@@ -350,10 +357,6 @@ DGL_API void* DGL_System_GetNativeWindowHandle(void);
 
 // Returns the time between the beginning of the last frame and the beginning of this frame, in seconds.
 DGL_API double DGL_System_GetDeltaTime(void);
-
-// Returns the total number of frames since the program began.
-// This number will be reset to 0 after calling DGL_System_Reset().
-DGL_API unsigned DGL_System_GetFrameCount(void);
 
 // Returns the current system time, in seconds.
 DGL_API double DGL_System_GetTime(void);

@@ -908,10 +908,13 @@ void RunSelfTest()
     for (int i = 0; i < 5; ++i)
         RunFrame();
     double start = DGL_System_GetTime();
-    unsigned startFrame = DGL_System_GetFrameCount();
+    unsigned frameCount = 0;
     for (int i = 0; i < 30; ++i)
+    {
         RunFrame();
-    double averageFrame = (DGL_System_GetTime() - start) / (DGL_System_GetFrameCount() - startFrame);
+        ++frameCount;
+    }
+    double averageFrame = (DGL_System_GetTime() - start) / frameCount;
     printf("       Average frame time: %.2f ms\n", averageFrame * 1000.0);
     Check(averageFrame > 0.012 && averageFrame < 0.030, "Frame rate controller limits to about 60 FPS");
     Check(DGL_System_GetDeltaTime() > 0.0 && DGL_System_GetDeltaTime() < 0.1, "Delta time is reasonable");

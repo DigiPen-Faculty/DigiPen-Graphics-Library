@@ -125,12 +125,6 @@ double DGL_System_GetDeltaTime(void)
 }
 
 //*************************************************************************************************
-unsigned DGL_System_GetFrameCount(void)
-{
-    return frameController.GetFrameCount();
-}
-
-//*************************************************************************************************
 double DGL_System_GetTime(void)
 {
     // Use a steady (monotonic) high-resolution clock, converted to seconds

@@ -84,9 +84,6 @@ void FrameRateController::Initialize(unsigned frameRateMax)
 //*************************************************************************************************
 void FrameRateController::Reset()
 {
-    // Reset the frame counter
-    mFrameCounter = 0;
-
     // Restart timing from now
     mPrevFrameTime = Clock::now();
     mPrevTargetTime = mPrevFrameTime;
@@ -109,9 +106,6 @@ void FrameRateController::Reset()
 //*************************************************************************************************
 void FrameRateController::StartFrame()
 {
-    // Increase the frame counter
-    ++mFrameCounter;
-
     Clock::time_point timeNow;
 
     // Nothing is drawn while the window is minimized, so nothing waits for the monitor and the game would
@@ -157,9 +151,12 @@ double FrameRateController::GetDeltaTime() const
 }
 
 //*************************************************************************************************
-unsigned FrameRateController::GetFrameCount() const
+void FrameRateController::SetMaxFrameRate(unsigned frameRateMax)
 {
-    return mFrameCounter;
+    // Save the max frame rate
+    mFrameRateMax = frameRateMax;
+
+    Reset();
 }
 
 //*************************************************************************************************

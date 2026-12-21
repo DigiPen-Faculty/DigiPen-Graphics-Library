@@ -31,14 +31,14 @@ public:
     // Resets the frame counter and the frame rate variables
     void Reset();
 
-    // Increases the frame counter and delays to match the max frame rate
+    // Delays to match the max frame rate
     void StartFrame();
 
     // Returns the time between the previous frame and this frame, in seconds
     double GetDeltaTime() const;
 
-    // Returns the current frame count
-    unsigned GetFrameCount() const;
+    // Sets the max frame rate and resets the controller
+    void SetMaxFrameRate(unsigned frameRateMax);
 
 private:
     using Clock = std::chrono::steady_clock;
@@ -51,8 +51,6 @@ private:
 
     // The maximum desired frame rate
     double mFrameRateMax{ 0.0 };
-    // The number of frames since the controller was reset
-    unsigned mFrameCounter{ 0 };
     // The time between the previous frame and this frame
     double mDeltaTime{ 0.0 };
     // The minimum time that should elapse between frames
