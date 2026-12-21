@@ -120,7 +120,7 @@ double DGL_System_GetDeltaTime(void)
 //*************************************************************************************************
 double DGL_System_GetTime(void)
 {
-    // Use a steady (monotonic) high-resolution clock, converted to seconds
-    auto now = std::chrono::steady_clock::now().time_since_epoch();
+    // Use the system clock (which counts from January 1, 1970 UTC), converted to seconds
+    auto now = std::chrono::system_clock::now().time_since_epoch();
     return std::chrono::duration<double>(now).count();
 }
