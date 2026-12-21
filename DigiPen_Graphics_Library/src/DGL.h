@@ -218,9 +218,9 @@ typedef enum
     DGL_KEY_BACKSPACE = 0x08,
     DGL_KEY_TAB = 0x09,
     DGL_KEY_ENTER = 0x0D,
-    DGL_KEY_SHIFT = 0x10, // Either shift key
+    DGL_KEY_SHIFT = 0x10,   // Either shift key
     DGL_KEY_CONTROL = 0x11, // Either control key
-    DGL_KEY_ALT = 0x12, // Either alt key
+    DGL_KEY_ALT = 0x12,     // Either alt key
     DGL_KEY_PAUSE = 0x13,
     DGL_KEY_CAPS_LOCK = 0x14,
     DGL_KEY_ESCAPE = 0x1B,
@@ -245,7 +245,7 @@ typedef enum
     DGL_KEY_P, DGL_KEY_Q, DGL_KEY_R, DGL_KEY_S, DGL_KEY_T, DGL_KEY_U, DGL_KEY_V, DGL_KEY_W,
     DGL_KEY_X, DGL_KEY_Y, DGL_KEY_Z,
 
-    DGL_KEY_LEFT_SUPER = 0x5B, // Left Windows key
+    DGL_KEY_LEFT_SUPER = 0x5B,  // Left Windows key
     DGL_KEY_RIGHT_SUPER = 0x5C, // Right Windows key
     DGL_KEY_MENU = 0x5D,
 
@@ -273,17 +273,17 @@ typedef enum
     DGL_KEY_LEFT_ALT = 0xA4,
     DGL_KEY_RIGHT_ALT = 0xA5,
 
-    DGL_KEY_SEMICOLON = 0xBA, // ;
-    DGL_KEY_EQUAL = 0xBB, // =
-    DGL_KEY_COMMA = 0xBC, // ,
-    DGL_KEY_MINUS = 0xBD, // -
-    DGL_KEY_PERIOD = 0xBE, // .
-    DGL_KEY_SLASH = 0xBF, // /
-    DGL_KEY_GRAVE_ACCENT = 0xC0, // `
-    DGL_KEY_LEFT_BRACKET = 0xDB, // [
-    DGL_KEY_BACKSLASH = 0xDC, // \ (backslash)
-    DGL_KEY_RIGHT_BRACKET = 0xDD, // ]
-    DGL_KEY_APOSTROPHE = 0xDE, // '
+    DGL_KEY_SEMICOLON = 0xBA, 
+    DGL_KEY_EQUAL = 0xBB,
+    DGL_KEY_COMMA = 0xBC,
+    DGL_KEY_MINUS = 0xBD,
+    DGL_KEY_PERIOD = 0xBE,
+    DGL_KEY_SLASH = 0xBF,           // /
+    DGL_KEY_GRAVE_ACCENT = 0xC0,    // `
+    DGL_KEY_LEFT_BRACKET = 0xDB,
+    DGL_KEY_BACKSLASH = 0xDC,       // \ (backslash)
+    DGL_KEY_RIGHT_BRACKET = 0xDD,
+    DGL_KEY_APOSTROPHE = 0xDE,      // '
 } DGL_KeyCode;
 
 // These values are used with the DGL_Input gamepad functions to specify which button to check.
@@ -329,22 +329,18 @@ typedef enum
 // After this succeeds, DGL_System_Exit must be called before it can be called again.
 DGL_API bool DGL_System_Init(const DGL_SysInitInfo& sysInitInfo);
 
-// Resets the framerate controller back to the initial state.
-DGL_API void DGL_System_Reset(void);
-
 // Tells the framerate controller a new frame is beginning, and delays if necessary to match max framerate.
 // This must be called at the beginning of every update loop.
-// While the window is minimized, the frame rate is also limited to the monitor's refresh rate, since nothing
-// is drawn.
+// While the window is minimized, the frame rate is limited to the monitor's refresh rate.
 DGL_API void DGL_System_FrameControl(void);
 
-// Updates input and Windows messages. Should be called near the beginning of the update loop.
+// Updates input and window messages. Should be called near the beginning of the update loop.
 DGL_API void DGL_System_Update(void);
 
-// Shuts down the graphics system and de-registers the window.
+// Shuts down the graphics system and the window.
 DGL_API void DGL_System_Exit(void);
 
-// Returns FALSE if there is no window, and TRUE if there is.
+// Returns false if there is no window, and true if there is.
 // This is used to check if you should break out of your game loop and exit.
 DGL_API bool DGL_System_DoesWindowExist(void);
 
@@ -405,8 +401,8 @@ DGL_API void DGL_Camera_SetRotation(float radians);
 // Sets the background color of the window. The alpha value of the color parameter will be ignored.
 DGL_API void DGL_Graphics_SetBackgroundColor(const DGL_Color& color);
 
-// Pass in true to wait for the monitor to be ready before showing each frame (vertical sync), or false to
-// show frames as soon as they are finished, which can cause tearing. Some systems always wait.
+// Pass in true to wait for the monitor to be ready before showing each frame (vertical sync), 
+// or false to show frames as soon as they are finished.
 DGL_API void DGL_Graphics_SetVsync(bool enabled);
 
 // Sets the texture sampling mode and address mode to use for all textures drawn after this call.
@@ -433,12 +429,12 @@ DGL_API void DGL_Graphics_SetTexture(const DGL_Texture* texture);
 
 // Loads a pixel shader with the provided name and path into memory.
 // This can be a GLSL file, or a file of compiled SPIR-V code with the extension .spv.
-// Returns a pointer to the new pixel shader instance
+// Returns a pointer to the new pixel shader instance.
 DGL_API DGL_PixelShader* DGL_Graphics_LoadPixelShader(const char* filename);
 
 // Loads a vertex shader with the provided name and path into memory.
 // This can be a GLSL file, or a file of compiled SPIR-V code with the extension .spv.
-// Returns a pointer to the new vertex shader instance
+// Returns a pointer to the new vertex shader instance.
 DGL_API DGL_VertexShader* DGL_Graphics_LoadVertexShader(const char* filename);
 
 // Unloads the provided pixel shader from memory.
@@ -454,8 +450,8 @@ DGL_API void DGL_Graphics_FreeVertexShader(DGL_VertexShader** shader);
 
 // Loads a texture with the provided name and path into memory.
 // File names with characters other than English letters must be in UTF-8.
-// Set generateMipmaps to true for textures that are drawn much smaller than their real size. They will look
-// smoother, but use a third more memory. It should usually be false for pixel art.
+// Setting generateMipmaps to true will make textures that are drawn much smaller than their real 
+// size look smoother, but also use a third more memory. This should usually be false for pixel art.
 // Returns a pointer to the new texture instance.
 DGL_API DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName, bool generateMipmaps = false);
 
@@ -492,21 +488,13 @@ DGL_API DGL_Mesh* DGL_Graphics_EndMesh(void);
 
 // Tells the system to complete a mesh with the existing list of vertices, and to treat it as an indexed mesh.
 // Requires an array of indices and the size of the array.
-// The indices control which vertices are drawn and in what order. Each index must be less than the number
-// of vertices added.
+// The indices control which vertices are drawn and in what order. 
 // Returns a pointer to the new mesh instance.
 DGL_API DGL_Mesh* DGL_Graphics_EndMeshIndexed(unsigned* indices, unsigned indexCount);
 
 // Adds a new vertex to the list for the current mesh.
 DGL_API void DGL_Graphics_AddVertex(const DGL_Vec2& position, const DGL_Color& color, 
     const DGL_Vec2& textureOffset);
-
-// Adds a triangle (three vertexes) to the list for the current mesh.
-DGL_API void DGL_Graphics_AddTriangle(
-    const DGL_Vec2& position1, const DGL_Color& color1, const DGL_Vec2& textureOffset1,
-    const DGL_Vec2& position2, const DGL_Color& color2, const DGL_Vec2& textureOffset2,
-    const DGL_Vec2& position3, const DGL_Color& color3, const DGL_Vec2& textureOffset3
-);
 
 // Releases the provided mesh from memory.
 // The pointer passed in will be set to NULL.
@@ -577,17 +565,17 @@ DGL_API DGL_Vec2 DGL_Input_GetMousePosition(void);
 // Returns the change in mouse position from last frame to this frame. This is 0 on the first frame.
 DGL_API DGL_Vec2 DGL_Input_GetMousePositionDelta(void);
 
-// Returns TRUE if the specified key is currently down, and FALSE if it is not.
-// Use a DGL_KeyCode value (such as DGL_KEY_SPACE or DGL_MOUSE_LEFT) or an uppercase character (such as 'A').
+// Returns true if the specified key is currently down, and false if it is not.
+// Use a DGL_KeyCode value or an uppercase character.
 DGL_API bool DGL_Input_KeyDown(unsigned char key);
 
-// Returns TRUE if the specified key is currently down but was not down last frame, and FALSE if not.
-// If a key is pressed and released within one frame, it is triggered on that frame and released on the next.
-// Use a DGL_KeyCode value (such as DGL_KEY_SPACE or DGL_MOUSE_LEFT) or an uppercase character (such as 'A').
+// Returns true if the specified key is currently down but was not down last frame, and false if not.
+// If a key is pressed and released within one frame it is triggered on that frame and released on the next.
+// Use a DGL_KeyCode value or an uppercase character.
 DGL_API bool DGL_Input_KeyTriggered(unsigned char key);
 
-// Returns TRUE if the specified key is currently not down but was down last frame, and FALSE if not.
-// Use a DGL_KeyCode value (such as DGL_KEY_SPACE or DGL_MOUSE_LEFT) or an uppercase character (such as 'A').
+// Returns true if the specified key is currently not down but was down last frame, and false if not.
+// Use a DGL_KeyCode value or an uppercase character.
 DGL_API bool DGL_Input_KeyReleased(unsigned char key);
 
 // Returns the last key that was triggered (down this frame and not down last frame).
@@ -597,24 +585,27 @@ DGL_API unsigned char DGL_Input_LastKeyTriggered(void);
 // Pass in false to hide the mouse cursor and true to display it.
 DGL_API void DGL_Input_ShowCursor(bool show);
 
-// Returns true if the specified gamepad is connected. Up to four gamepads can be used, numbered 0 to 3.
-// A gamepad keeps its number until it is disconnected.
-// The first call to any gamepad function looks for gamepads, which can take a fraction of a second. If that
-// is noticeable, call this once while the game is loading.
-// The other gamepad functions return false or 0 if the gamepad isn't connected or the window doesn't have focus.
+// Returns true if the specified gamepad is connected. 
+// Up to four gamepads can be used, numbered 0 to 3. A gamepad keeps its number until disconnected.
+// The first call to any gamepad function looks for gamepads, which can take some time.
 DGL_API bool DGL_Input_GamepadConnected(int gamepad);
 
 // Returns true if the specified gamepad button is currently down, and false if it is not.
+// Also returns false if the gamepad isn't connected or the window doesn't have focus.
 DGL_API bool DGL_Input_GamepadButtonDown(int gamepad, DGL_GamepadButton button);
 
 // Returns true if the specified gamepad button is currently down but was not down last frame.
+// Also returns false if the gamepad isn't connected or the window doesn't have focus.
 DGL_API bool DGL_Input_GamepadButtonTriggered(int gamepad, DGL_GamepadButton button);
 
 // Returns true if the specified gamepad button is currently not down but was down last frame.
+// Also returns false if the gamepad isn't connected or the window doesn't have focus.
 DGL_API bool DGL_Input_GamepadButtonReleased(int gamepad, DGL_GamepadButton button);
 
-// Returns the position of the specified gamepad stick or trigger. See the DGL_GamepadAxis values for the range.
-// This is 0 when the stick is close to its center, because sticks don't return to exactly the same position.
+// Returns the position of the specified gamepad stick or trigger. 
+// See the DGL_GamepadAxis values for the range.
+// Will be 0 when the stick is close to its center.
+// Also returns false if the gamepad isn't connected or the window doesn't have focus.
 DGL_API float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis);
 
 
@@ -641,6 +632,7 @@ DGL_API void DGL_Window_SetSizeAndPosition(int windowWidth, int windowHeight, in
     int windowTopPos);
 
 // Changes the width and height of the application window, leaving it in the same position.
+// The width and height are the size of the drawable area (not including the title bar and borders).
 // Has no effect while the window is fullscreen.
 DGL_API void DGL_Window_SetSize(int windowWidth, int windowHeight);
 

@@ -56,13 +56,6 @@ bool DGL_System_Init(const DGL_SysInitInfo& sysInitInfo)
 }
 
 //*************************************************************************************************
-void DGL_System_Reset(void)
-{
-    // Reset the frame rate controller
-    frameController.Reset();
-}
-
-//*************************************************************************************************
 void DGL_System_FrameControl(void)
 {
     // Delay to match the desired frame rate (if necessary)
@@ -74,7 +67,7 @@ void DGL_System_Update(void)
 {
     // Update the input system
     // This should always happen before updating the window
-    // (previous input data needs to be saved before handling Windows messages)
+    // (previous input data needs to be saved before handling messages)
     input.Update();
 
     // Update the window system

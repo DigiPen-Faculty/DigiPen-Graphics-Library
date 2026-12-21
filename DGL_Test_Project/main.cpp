@@ -234,8 +234,9 @@ void ShowFrames(DrawFunction draw)
 DGL_Mesh* CreateBigTriangle(const DGL_Color& color)
 {
     DGL_Graphics_StartMesh();
-    DGL_Graphics_AddTriangle({ -50.0f, -50.0f }, color, { 0, 0 }, { 50.0f, -50.0f }, color, { 0, 0 },
-        { 0.0f, 50.0f }, color, { 0, 0 });
+    DGL_Graphics_AddVertex({ -50.0f, -50.0f }, color, { 0, 0 });
+    DGL_Graphics_AddVertex({ 50.0f, -50.0f }, color, { 0, 0 });
+    DGL_Graphics_AddVertex({ 0.0f, 50.0f }, color, { 0, 0 });
     return DGL_Graphics_EndMesh();
 }
 

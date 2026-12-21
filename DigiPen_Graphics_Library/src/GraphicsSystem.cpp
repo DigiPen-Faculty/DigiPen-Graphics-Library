@@ -886,18 +886,6 @@ void DGL_Graphics_AddVertex(const DGL_Vec2& position, const DGL_Color& color, co
 }
 
 //*************************************************************************************************
-void DGL_Graphics_AddTriangle(
-    const DGL_Vec2& position1, const DGL_Color& color1, const DGL_Vec2& textureOffset1,
-    const DGL_Vec2& position2, const DGL_Color& color2, const DGL_Vec2& textureOffset2,
-    const DGL_Vec2& position3, const DGL_Color& color3, const DGL_Vec2& textureOffset3
-)
-{
-    DGL_Graphics_AddVertex(position1, color1, textureOffset1);
-    DGL_Graphics_AddVertex(position2, color2, textureOffset2);
-    DGL_Graphics_AddVertex(position3, color3, textureOffset3);
-}
-
-//*************************************************************************************************
 void DGL_Graphics_FreeMesh(DGL_Mesh** mesh)
 {
     if (!mesh)

@@ -26,14 +26,12 @@ inline DGL_Mesh* TestScene_CreateSquare(const DGL_Color& c0, const DGL_Color& c1
     const DGL_Color& c3)
 {
     DGL_Graphics_StartMesh();
-    DGL_Graphics_AddTriangle(
-        { -0.5f, -0.5f }, c0, { 0.0f, 1.0f },
-        { 0.5f, -0.5f }, c1, { 1.0f, 1.0f },
-        { 0.5f, 0.5f }, c2, { 1.0f, 0.0f });
-    DGL_Graphics_AddTriangle(
-        { -0.5f, -0.5f }, c0, { 0.0f, 1.0f },
-        { 0.5f, 0.5f }, c2, { 1.0f, 0.0f },
-        { -0.5f, 0.5f }, c3, { 0.0f, 0.0f });
+    DGL_Graphics_AddVertex({ -0.5f, -0.5f }, c0, { 0.0f, 1.0f });
+    DGL_Graphics_AddVertex({ 0.5f, -0.5f }, c1, { 1.0f, 1.0f });
+    DGL_Graphics_AddVertex({ 0.5f, 0.5f }, c2, { 1.0f, 0.0f });
+    DGL_Graphics_AddVertex({ -0.5f, -0.5f }, c0, { 0.0f, 1.0f });
+    DGL_Graphics_AddVertex({ 0.5f, 0.5f }, c2, { 1.0f, 0.0f });
+    DGL_Graphics_AddVertex({ -0.5f, 0.5f }, c3, { 0.0f, 0.0f });
     return DGL_Graphics_EndMesh();
 }
 
