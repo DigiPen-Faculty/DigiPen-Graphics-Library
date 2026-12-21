@@ -2,29 +2,59 @@ This page contains all the functions in the System section.
 
 # Table Of Contents
 
+- [DGL_System_CloseWindow](#dgl_system_closewindow)
 - [DGL_System_DoesWindowExist](#dgl_system_doeswindowexist)
 - [DGL_System_Exit](#dgl_system_exit)
 - [DGL_System_FrameControl](#dgl_system_framecontrol)
 - [DGL_System_GetDeltaTime](#dgl_system_getdeltatime)
-- [DGL_System_GetFrameCount](#dgl_system_getframecount)
 - [DGL_System_GetLastError](#dgl_system_getlasterror)
+- [DGL_System_GetNativeWindowHandle](#dgl_system_getnativewindowhandle)
 - [DGL_System_GetTime](#dgl_system_gettime)
-- [DGL_System_GetWindowHandle](#dgl_system_getwindowhandle)
-- [DGL_System_HandleWindowsMessage](#dgl_system_handlewindowsmessage)
 - [DGL_System_Init](#dgl_system_init)
-- [DGL_System_Reset](#dgl_system_reset)
 - [DGL_System_Update](#dgl_system_update)
+
+--------------------------
+
+# DGL_System_CloseWindow
+
+Tells the window to close. After this, [DGL_System_DoesWindowExist](#dgl_system_doeswindowexist) will return false, which should end your game loop. You still need to call [DGL_System_Exit](#dgl_system_exit) after the loop.
+
+## Function
+
+```C++
+void DGL_System_CloseWindow(void)
+```
+
+### Parameters
+
+- This function has no parameters.
+
+### Return
+
+- This function does not return anything.
+
+## Example
+
+```C++
+if (DGL_Input_KeyTriggered(DGL_KEY_ESCAPE))
+    DGL_System_CloseWindow();
+```
+
+## Related
+
+- [DGL_System_DoesWindowExist](#dgl_system_doeswindowexist)
+- [DGL_System_Exit](#dgl_system_exit)
 
 --------------------------
 
 # DGL_System_DoesWindowExist
 
-Returns FALSE if there is no window, and TRUE if there is. This is used to check if you should break out of your game loop and exit.
+Returns false if there is no window or if it has been told to close, and true if there is a window. The window can be closed by the user or by calling [DGL_System_CloseWindow](#dgl_system_closewindow). This is used to check if you should break out of your game loop and exit.
 
 ## Function
 
-```C
-BOOL DGL_System_DoesWindowExist(void)
+```C++
+bool DGL_System_DoesWindowExist(void)
 ```
 
 ### Parameters
@@ -33,29 +63,33 @@ BOOL DGL_System_DoesWindowExist(void)
 
 ### Return
 
-- BOOL - This will be FALSE if there is no window, and TRUE if there is.
+- bool - This will be false if there is no window or if it has been told to close, and true if there is a window.
 
 ## Example
 
-```C
+```C++
 if (!DGL_System_DoesWindowExist())
-    gameRunning = FALSE;
+    gameRunning = false;
 ```
 
 ## Related
 
-- None
+- [DGL_System_CloseWindow](#dgl_system_closewindow)
 
 --------------------------
 
 # DGL_System_Exit
 
-Shuts down the graphics system and de-registers the window. Will return 1 if there were any problems, such as unreleased meshes and textures, otherwise returns 0.
+Shuts down the graphics system and the window.
+
+You should free all meshes, textures, and shaders before calling this. Anything that was not freed will be released, and an error will be set that lists how many of each there were. You can check for this with [DGL_System_GetLastError](#dgl_system_getlasterror). Do not use pointers to any DGL objects after calling this function.
+
+After this, [DGL_System_Init](#dgl_system_init) can be called again.
 
 ## Function
 
-```C
-int DGL_System_Exit(void)
+```C++
+void DGL_System_Exit(void)
 ```
 
 ### Parameters
@@ -64,17 +98,21 @@ int DGL_System_Exit(void)
 
 ### Return
 
-- int - Will return 1 if there were any problems, such as unreleased meshes and textures, otherwise returns 0.
+- This function does not return anything.
 
 ## Example
 
-```C
+```C++
+DGL_Graphics_FreeMesh(&mesh);
+DGL_Graphics_FreeTexture(&texture);
+
 DGL_System_Exit();
 ```
 
 ## Related
 
-- None
+- [DGL_System_Init](#dgl_system_init)
+- [DGL_System_GetLastError](#dgl_system_getlasterror)
 
 --------------------------
 
@@ -84,9 +122,11 @@ Tells the framerate controller a new frame is beginning, and delays if necessary
 
 This must be called at the beginning of every update loop.
 
+The max framerate is set with the `maxFrameRate` variable in [DGL_SysInitInfo](Types/#dgl_sysinitinfo). While the window is minimized, the framerate is also limited to the monitor's refresh rate.
+
 ## Function
 
-```C
+```C++
 void DGL_System_FrameControl(void)
 ```
 
@@ -100,8 +140,8 @@ void DGL_System_FrameControl(void)
 
 ## Example
 
-```C
-int running = 1;
+```C++
+bool running = true;
 while (running)
 {
     DGL_System_FrameControl();
@@ -109,14 +149,16 @@ while (running)
 
     // Update the game
 
-    if (!DGL_System_DoesWindowExist() || DGL_Input_KeyTriggered(VK_ESCAPE))
-        running = 0;
+    if (!DGL_System_DoesWindowExist() || DGL_Input_KeyTriggered(DGL_KEY_ESCAPE))
+        running = false;
 }
 ```
 
 ## Related
 
-- None
+- [DGL_System_GetDeltaTime](#dgl_system_getdeltatime)
+- [DGL_System_Update](#dgl_system_update)
+- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
 
 --------------------------
 
@@ -126,7 +168,7 @@ Returns the time between the beginning of the last frame and the beginning of th
 
 ## Function
 
-```C
+```C++
 double DGL_System_GetDeltaTime(void)
 ```
 
@@ -140,8 +182,8 @@ double DGL_System_GetDeltaTime(void)
 
 ## Example
 
-```C
-playerPosition += playerVelocity * DGL_System_GetDeltaTime();
+```C++
+playerPosition += playerVelocity * (float)DGL_System_GetDeltaTime();
 ```
 
 ## Related
@@ -151,43 +193,15 @@ playerPosition += playerVelocity * DGL_System_GetDeltaTime();
 
 --------------------------
 
-# DGL_System_GetFrameCount
-
-Returns the total number of frames since the program began. This number will be reset to 0 after calling [DGL_System_Reset](#dgl_system_reset).
-
-## Function
-
-```C
-unsigned DGL_System_GetFrameCount(void)
-```
-
-### Parameters
-
-- This function has no parameters.
-
-### Return
-
-- unsigned - The total number of frames since the program began or since [DGL_System_Reset](#dgl_system_reset) was called.
-
-## Example
-
-```C
-unsigned totalFrames = DGL_System_GetFrameCount();
-```
-
-## Related
-
-- [DGL_System_Reset](#dgl_system_reset)
-
---------------------------
-
 # DGL_System_GetLastError
 
-Returns the text of the last error in the DGL systems.
+Returns the text of the last error in the DGL systems. The error is not cleared after calling this, so it will stay the same until there is another error.
+
+When using the Debug version of the library, errors are also printed to `stderr`. On Windows they are shown in a message box too (once for each different message). If a debugger is attached, the program will stop at the error.
 
 ## Function
 
-```C
+```C++
 const char* DGL_System_GetLastError(void)
 ```
 
@@ -197,15 +211,14 @@ const char* DGL_System_GetLastError(void)
 
 ### Return
 
-- const char* - This will contain text describing the last error that occurred in the DGL.
+- const char* - This will contain text describing the last error that occurred in the DGL. It will be an empty string if there have not been any errors.
 
 ## Example
 
-```C
-HWND windowHandle = DGL_System_Init(&initInfo);
-if (!windowHandle)
+```C++
+if (!DGL_System_Init(initInfo))
 {
-    printf(DGL_System_GetLastError());
+    printf("%s\n", DGL_System_GetLastError());
     return 1;
 }
 ```
@@ -216,13 +229,48 @@ if (!windowHandle)
 
 --------------------------
 
-# DGL_System_GetTime
+# DGL_System_GetNativeWindowHandle
 
-Returns the current system time according to the user's computer, in seconds.
+Returns the native operating system window handle, which is an `HWND` on Windows. This is only needed for advanced uses, such as passing the window to another library.
+
+This is only available on Windows. It will always return NULL on other systems.
 
 ## Function
 
-```C
+```C++
+void* DGL_System_GetNativeWindowHandle(void)
+```
+
+### Parameters
+
+- This function has no parameters.
+
+### Return
+
+- void* - The handle of the application window, or NULL if there is no window or if not running on Windows.
+
+## Example
+
+```C++
+// This requires including Windows.h
+HWND windowHandle = (HWND)DGL_System_GetNativeWindowHandle();
+```
+
+## Related
+
+- None
+
+--------------------------
+
+# DGL_System_GetTime
+
+Returns the current system time according to the user's computer, in seconds since January 1, 1970 (UTC).
+
+This will jump forward or backward if the computer's clock is changed while the program is running. To find how much time has passed between frames, use [DGL_System_GetDeltaTime](#dgl_system_getdeltatime).
+
+## Function
+
+```C++
 double DGL_System_GetTime(void)
 ```
 
@@ -236,7 +284,7 @@ double DGL_System_GetTime(void)
 
 ## Example
 
-```C
+```C++
 double currentTime = DGL_System_GetTime();
 if (currentTime - lastSavedTime > 3.0)
 {
@@ -247,113 +295,39 @@ if (currentTime - lastSavedTime > 3.0)
 
 ## Related
 
-- None
-
---------------------------
-
-# DGL_System_GetWindowHandle
-
-Returns the Windows window handle, which can be used to manipulate the window or to get data from Windows.
-
-## Function
-
-```C
-HWND DGL_System_GetWindowHandle(void)
-```
-
-### Parameters
-
-- This function has no parameters.
-
-### Return
-
-- HWND - The handle of the application window.
-
-## Example
-
-```C
-SetWindowPos(DGL_System_GetWindowHandle(), HWND_TOP, rect.left, rect.top, windowWidth, windowHeight, SWP_NOZORDER);
-ShowWindow(DGL_System_GetWindowHandle(), SW_SHOWNORMAL);
-```
-
-## Related
-
-- None
-
---------------------------
-
-# DGL_System_HandleWindowsMessage
-
-Handles some of the windows messages. Returns TRUE if the message was handled, otherwise returns FALSE. If the message was handled, use the `result` value to return from the Windows callback.
-
-## Function
-
-```C
-BOOL DGL_System_HandleWindowsMessage(UINT message, WPARAM wParam, LPARAM lParam, int* result)
-```
-
-### Parameters
-
-- message (UINT) - You should pass in the message parameter from the Windows callback here.
-- wParam (WPARAM) - You should pass in the wParam parameter from the Windows callback here.
-- lParam (LPARAM) - You should pass in the lParam parameter from the Windows callback here.
-- result (int*) - The address of an `int` variable where the result will be stored. If the function returns TRUE, use this value to return from the callback.
-
-### Return
-
-- BOOL - This will be TRUE if the message was handled, otherwise it will be FALSE.
-
-## Example
-
-```C
-LRESULT CALLBACK WndProc(_In_ HWND hWnd, _In_ UINT message, _In_ WPARAM wParam, _In_ LPARAM lParam)
-{
-    int result;
-    if (DGL_System_HandleWindowsMessage(message, wParam, lParam, &result))
-        return result;
-
-    switch (message)
-    {
-    default:
-        return DefWindowProc(hWnd, message, wParam, lParam);
-        break;
-    }
-
-    return 0;
-}
-```
-
-## Related
-
-- None
+- [DGL_System_GetDeltaTime](#dgl_system_getdeltatime)
 
 --------------------------
 
 # DGL_System_Init
 
-Initializes the DGL using the specified options. This will create the window and initialize graphics and the framerate controller. Returns the window handle, which will be NULL if there was a problem with initialization.
+Initializes the DGL using the specified options. This will create the window and initialize graphics and the framerate controller. Returns true if successful, or false if there was a problem with initialization.
+
+After this succeeds, [DGL_System_Exit](#dgl_system_exit) must be called before it can be called again.
 
 ## Function
 
-```C
-HWND DGL_System_Init(const DGL_SysInitInfo* sysInitInfo)
+```C++
+bool DGL_System_Init(const DGL_SysInitInfo& sysInitInfo)
 ```
 
 ### Parameters
 
-- sysInitInfo (const DGL_SysInitInfo*) - The address of a [DGL_SysInitInfo](Types/#dgl_sysinitinfo) struct with the settings to use when initializing the DGL.
+- sysInitInfo (const [DGL_SysInitInfo](Types/#dgl_sysinitinfo)&) - A [DGL_SysInitInfo](Types/#dgl_sysinitinfo) struct with the settings to use when initializing the DGL.
 
 ### Return
 
-- HWND - The handle of the window that was created. If not successful, this will be NULL.
+- bool - This will be true if everything was initialized, and false if there was a problem. Use [DGL_System_GetLastError](#dgl_system_getlasterror) to find out what the problem was.
 
 ## Example
 
-```C
-HWND windowHandle = DGL_System_Init(&initInfo);
-if (windowHandle == NULL)
+```C++
+DGL_SysInitInfo initInfo;
+initInfo.windowTitle = "Awesome Game";
+
+if (!DGL_System_Init(initInfo))
 {
-    printf(DGL_System_GetLastError());
+    printf("%s\n", DGL_System_GetLastError());
     return 1;
 }
 ```
@@ -361,47 +335,18 @@ if (windowHandle == NULL)
 ## Related
 
 - [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
-
---------------------------
-
-# DGL_System_Reset
-
-Resets the framerate controller back to the initial state.
-
-## Function
-
-```C
-void DGL_System_Reset(void)
-```
-
-### Parameters
-
-- This function has no parameters.
-
-### Return
-
-- This function does not return anything.
-
-## Example
-
-```C
-DGL_System_Reset();
-```
-
-## Related
-
-- [DGL_System_FrameControl](#dgl_system_framecontrol)
-- [DGL_System_GetFrameCount](#dgl_system_getframecount)
+- [DGL_System_Exit](#dgl_system_exit)
+- [DGL_System_GetLastError](#dgl_system_getlasterror)
 
 --------------------------
 
 # DGL_System_Update
 
-Updates input and Windows messages. Should be called near the beginning of the update loop.
+Updates input and window messages. Should be called near the beginning of the update loop.
 
 ## Function
 
-```C
+```C++
 void DGL_System_Update(void)
 ```
 
@@ -415,8 +360,8 @@ void DGL_System_Update(void)
 
 ## Example
 
-```C
-int running = 1;
+```C++
+bool running = true;
 while (running)
 {
     DGL_System_FrameControl();
@@ -424,11 +369,11 @@ while (running)
 
     // Update the game
 
-    if (!DGL_System_DoesWindowExist() || DGL_Input_KeyTriggered(VK_ESCAPE))
-        running = 0;
+    if (!DGL_System_DoesWindowExist() || DGL_Input_KeyTriggered(DGL_KEY_ESCAPE))
+        running = false;
 }
 ```
 
 ## Related
 
-- None
+- [DGL_System_FrameControl](#dgl_system_framecontrol)

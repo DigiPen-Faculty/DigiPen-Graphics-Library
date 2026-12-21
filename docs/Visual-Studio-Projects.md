@@ -1,6 +1,6 @@
 # Creating a New Visual Studio Project to Use the DGL
 
-These instructions will cover creating a Visual Studio 2022 project using C and setting it up to use the DGL files. It uses the DGL folder with the header and library files, which can be found on the [Releases](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/releases) page. 
+These instructions will cover creating a Visual Studio 2022 project using C++ and setting it up to use the DGL files. It uses the DGL folder with the header and library files, which can be found on the [Releases](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/releases) page. 
 
 This is, of course, not the only way to organize a project: if you want to organize your files in a different way, simply change the relevant settings that are listing specific files and folders.
 
@@ -9,7 +9,7 @@ Contents:
 - [Changing the Project Settings](#changing-the-project-settings)
     - [Include Directory](#include-directory)
     - [Library Directory](#library-directory)
-    - [Compile as C](#compile-as-c)
+    - [Entry Point](#entry-point)
     - [Linker Input](#linker-input)
     - [Post-Build Events](#post-build-events)
     - [Character Set](#character-set)
@@ -47,6 +47,8 @@ Contents:
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture6.png" alt="Screenshot" vspace=20 width=500>
 
+6. Copy the `shaders` folder from inside the DGL folder into the sub-folder with your project files (where the `.vcxproj` file is). DGL loads its default shaders from this folder when your program starts, and `DGL_System_Init` will fail if it can't find them.
+
 ---
 
 ## Changing the Project Settings
@@ -58,6 +60,7 @@ Now that we have our project, we need to change some settings.
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture11a.png" height=300 alt="Screenshot" vspace=20>
 
 2. Make sure that the "Configuration" setting is set to "All Configurations" and the "Platform" setting is set to "All Platforms".
+    - DGL only supports 64-bit programs, so when you build your project make sure that **`x64`** is selected in the Visual Studio toolbar, not `x86`.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture12.png" height=300 alt="Screenshot" vspace=20>
 
@@ -85,17 +88,16 @@ Now that we have our project, we need to change some settings.
 2. Next we need to set the directory to look in for library files.
     - Edit the ***Library Directories*** option and add the following text: **`$(SolutionDir)DGL\lib\$(Platform)`**
     - Again, make sure that the box at the bottom of the edit window labeled ***Inherit from parent or project defaults*** is checked.
-    - This tells the project to look for library files in the `DGL\lib\x64` or `DGL\lib\Win32` folder in the same directory as the solution file, depending on which platform is being built.
+    - This tells the project to look for library files in the `DGL\lib\x64` folder in the same directory as the solution file.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture14a.png" height=300 alt="Screenshot" vspace=20>
 
     - When you look at the ***Library Directories*** setting in the properties window it should now say **`$(SolutionDir)DGL\lib\$(Platform);$(LibraryPath)`**. 
 
-### Compile as C
+### Entry Point
 
-3. Expand the ***C/C++*** list and click on the ***Advanced*** section. Change the ***Compile As*** option to **`Compile as C Code (/TC)`**. (If you were creating a C++ project you would skip this step.)
-
-    <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture14b.png" height=300 alt="Screenshot" vspace=20>
+3. Expand the ***Linker*** list and click on the ***Advanced*** section. Edit the ***Entry Point*** option and enter **`mainCRTStartup`**. 
+    - Programs made with the ***Windows Desktop Application*** option normally start with a function called `wWinMain`. This setting lets the program use a standard `main` function instead, without opening a console window.
 
 4. Click on the ***Apply*** button to save the settings so far. 
 
@@ -137,7 +139,8 @@ Now that we have our project, we need to change some settings.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture18a.png" height=300 alt="Screenshot" vspace=20>
 
-    - This will copy the `DGL_d.dll` file from the `DGL/lib/x64` or `DGL/lib/Win32` folder in the solution directory into the output directory of the project when building in Debug mode.
+    - This will copy the `DGL_d.dll` file from the `DGL/lib/x64` folder in the solution directory into the output directory of the project when building in Debug mode.
+    - Add a second line to copy the default shaders into the output directory: **`xcopy "$(ProjectDir)shaders\*" "$(OutDir)shaders\" /s /r /y /q`**
     - You will probably also want to add a line here to automatically copy your assets into the Debug or Release folder also. If you have an `Assets` folder in the same folder as your game project (where the `.vcxproj` file is), you would use this: `xcopy "$(ProjectDir)Assets\*" "$(OutDir)Assets\" /s /r /y /q`
         - *Putting the assets in the same folder as the game project lets the relative path work when you run your program from inside Visual Studio. Copying the assets into the output directory is useful for when you want to run the executable directly.*
     - Click on the ***Apply*** button to save the setting.
@@ -148,6 +151,7 @@ Now that we have our project, we need to change some settings.
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture19.png" height=300 alt="Screenshot" vspace=20>
 
     - This will copy the `DGL.dll` file when building in Release mode. 
+    - Add the same lines for the shaders and assets that you used for the Debug configuration.
     - Click on the ***Apply*** button to save the setting.
 
 ### Character Set
@@ -174,7 +178,7 @@ Visual Studio creates some files for us by default, and we need to edit some of 
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture7.png" height=300 alt="Screenshot" vspace=20>
 
-2. We need to rename this file. Right-click on the file, choose the ***Rename*** option, and rename the file to **main.c**. (If you were creating a C++ project, you would not need to change the extension.)
+2. We need to rename this file. Right-click on the file, choose the ***Rename*** option, and rename the file to **main.cpp**. (The file is called `main.c` in these screenshots, but it needs to have the `.cpp` extension, because the DGL header uses C++ features.)
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture9.png" height=300 alt="Screenshot" vspace=20>
 
@@ -189,36 +193,16 @@ Visual Studio creates some files for us by default, and we need to edit some of 
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture10b.png" height=300 alt="Screenshot" vspace=20>
 
-4. Open the **main.c** file. We will be deleting most of the text in the file. 
-    - Keep the `WinMain` function, but remove all the code from it.
-    - Keep the `WndProc` function, but remove everything except the default case of the switch statement. 
-    - Remove the existing include statements, and add includes for **`Resource.h`** and **`DGL.h`**.
-    - Remove all other code from the file.
-    - You should end up with a file that looks like this:
+4. Open the **main.cpp** file. Delete all of the text in the file, and replace it with this:
 
-        ```c
-        #include "Resource.h"
-        #include "DGL.h"
+    ```c++
+    #include "DGL.h"
 
-        int APIENTRY wWinMain(_In_ HINSTANCE hInstance,
-                            _In_opt_ HINSTANCE hPrevInstance,
-                            _In_ LPWSTR    lpCmdLine,
-                            _In_ int       nCmdShow)
-        {
-
-        }
-
-        LRESULT CALLBACK WndProc(HWND hWnd, UINT message, WPARAM wParam, LPARAM lParam)
-        {
-            switch (message)
-            {
-
-            default:
-                return DefWindowProc(hWnd, message, wParam, lParam);
-            }
-            return 0;
-        }
-        ```
+    int main(void)
+    {
+        return 0;
+    }
+    ```
 
 ---
 

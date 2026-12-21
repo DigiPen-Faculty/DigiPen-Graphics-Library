@@ -4,7 +4,11 @@ This file contains information about the types defined by the DGL.
 
 - [DGL_BlendMode](#dgl_blendmode)
 - [DGL_Color](#dgl_color)
+- [DGL_ConstantBuffer](#dgl_constantbuffer)
 - [DGL_DrawMode](#dgl_drawmode)
+- [DGL_GamepadAxis](#dgl_gamepadaxis)
+- [DGL_GamepadButton](#dgl_gamepadbutton)
+- [DGL_KeyCode](#dgl_keycode)
 - [DGL_Mat4](#dgl_mat4)
 - [DGL_Mesh](#dgl_mesh)
 - [DGL_PixelShader](#dgl_pixelshader)
@@ -27,8 +31,8 @@ These values are used to specify the type of blending used when drawing overlapp
 
 - DGL_BM_NONE - No blending.
 - DGL_BM_BLEND - Color values will be blended using alpha values (normal transparency).
-- DGL_BM_ADD - Color values will be added together.
-- DGL_BM_MULTIPLY - Color values will be multiplied together.
+- DGL_BM_ADD - Color values will be added together, using the alpha value as the strength.
+- DGL_BM_MULTIPLY - Color values will be multiplied together. This is meant for opaque colors: lower alpha values make the result brighter instead of fading it out.
 
 ## Related
 
@@ -38,20 +42,44 @@ These values are used to specify the type of blending used when drawing overlapp
 
 # DGL_Color
 
-This struct is used to pass color data to functions. Color values should be between 0.0 and 1.0.
+This struct is used to pass RGBA color data to functions. Color values should be between 0.0 and 1.0. All values are 0 by default, including alpha, so remember to set alpha to 1.0 for an opaque color.
 
 ## Struct Members
 
 - r (float) - The value to use for the red channel.
 - g (float) - The value to use for the green channel.
 - b (float) - The value to use for the blue channel.
-- a (float) - The value to use for the alpha channel.
+- a (float) - The value to use for the alpha channel (transparency). 0.0 is completely transparent and 1.0 is opaque.
 
 ## Related
 
 - [DGL_Graphics_SetBackgroundColor](Graphics/#dgl_graphics_setbackgroundcolor)
 - [DGL_Graphics_SetCB_TintColor](Graphics/#dgl_graphics_setcb_tintcolor)
 - [DGL_Graphics_AddVertex](Graphics/#dgl_graphics_addvertex)
+- [DGL_Graphics_ClearRenderTexture](Graphics/#dgl_graphics_clearrendertexture)
+
+--------------------------
+
+# DGL_ConstantBuffer
+
+This struct defines the data that is sent to the shaders for every mesh that is drawn. You usually don't need to use it directly, because the `DGL_Graphics_SetCB` functions set each part of the data for you.
+
+The struct must match the data in the vertex shader, so don't modify it unless you are sure you know what you're doing.
+
+## Struct Members
+
+- worldMatrix ([DGL_Mat4](#dgl_mat4)) - The world view matrix, taking into account the window size and the camera position, rotation, and zoom. The default is the identity matrix, which makes the window go from -1 to 1 in both directions.
+- transformMatrix ([DGL_Mat4](#dgl_mat4)) - The transformation matrix, with the position, rotation, and scale of the object being drawn. The default is all zeros, so nothing will be visible until this is set.
+- tintColor ([DGL_Color](#dgl_color)) - The color that will be multiplied with the object's vertex and texture color. The default is white.
+- texOffset ([DGL_Vec2](#dgl_vec2)) - The texture offset coordinates to use when getting texture data for the object.
+- alpha (float) - The alpha value to multiply with the alpha of the color. The default is 1.0.
+- shaderFloat (float) - Extra data which can be used by custom shaders.
+- shaderVec4 ([DGL_Color](#dgl_color)) - Extra data which can be used by custom shaders.
+
+## Related
+
+- [DGL_Graphics_SetConstantBuffer](Graphics/#dgl_graphics_setconstantbuffer)
+- [DGL_Graphics_LoadVertexShader](Graphics/#dgl_graphics_loadvertexshader)
 
 --------------------------
 
@@ -65,17 +93,152 @@ These values are used to specify the draw mode to use when interpreting a mesh's
 - DGL_DM_TRIANGLESTRIP - Vertex data is a triangle strip (three vertices for first triangle, one vertex for each additional triangle).
 - DGL_DM_LINELIST - Vertex data is a list of line segments (two vertices per line).
 - DGL_DM_LINESTRIP - Vertex data is a series of contiguous lines (starting vertex plus one vertex per line segment).
-- DGL_DM_POINTLIST - Vertex data is a list of points.
 
 ## Related
 
 - [DGL_Graphics_DrawMesh](Graphics/#dgl_graphics_drawmesh)
+- [DGL_Graphics_DrawMeshToTexture](Graphics/#dgl_graphics_drawmeshtotexture)
+
+--------------------------
+
+# DGL_GamepadAxis
+
+These values are used with [DGL_Input_GetGamepadAxis](Input/#dgl_input_getgamepadaxis) to specify which stick direction or trigger to check.
+
+## Enum Values
+
+- DGL_GAMEPAD_LEFT_STICK_X - The left stick, from -1.0 (left) to 1.0 (right).
+- DGL_GAMEPAD_LEFT_STICK_Y - The left stick, from -1.0 (down) to 1.0 (up).
+- DGL_GAMEPAD_RIGHT_STICK_X - The right stick, from -1.0 (left) to 1.0 (right).
+- DGL_GAMEPAD_RIGHT_STICK_Y - The right stick, from -1.0 (down) to 1.0 (up).
+- DGL_GAMEPAD_LEFT_TRIGGER - The left trigger, from 0.0 (not pressed) to 1.0 (fully pressed).
+- DGL_GAMEPAD_RIGHT_TRIGGER - The right trigger, from 0.0 (not pressed) to 1.0 (fully pressed).
+
+## Related
+
+- [DGL_Input_GetGamepadAxis](Input/#dgl_input_getgamepadaxis)
+
+--------------------------
+
+# DGL_GamepadButton
+
+These values are used with the DGL_Input gamepad functions to specify which button to check. The names match an Xbox controller. Other controllers use the buttons in the same positions.
+
+## Enum Values
+
+- DGL_GAMEPAD_A
+- DGL_GAMEPAD_B
+- DGL_GAMEPAD_X
+- DGL_GAMEPAD_Y
+- DGL_GAMEPAD_LEFT_BUMPER
+- DGL_GAMEPAD_RIGHT_BUMPER
+- DGL_GAMEPAD_BACK
+- DGL_GAMEPAD_START
+- DGL_GAMEPAD_GUIDE
+- DGL_GAMEPAD_LEFT_STICK - Pressing down on the left stick.
+- DGL_GAMEPAD_RIGHT_STICK - Pressing down on the right stick.
+- DGL_GAMEPAD_DPAD_UP
+- DGL_GAMEPAD_DPAD_RIGHT
+- DGL_GAMEPAD_DPAD_DOWN
+- DGL_GAMEPAD_DPAD_LEFT
+
+## Related
+
+- [DGL_Input_GamepadButtonDown](Input/#dgl_input_gamepadbuttondown)
+- [DGL_Input_GamepadButtonReleased](Input/#dgl_input_gamepadbuttonreleased)
+- [DGL_Input_GamepadButtonTriggered](Input/#dgl_input_gamepadbuttontriggered)
+
+--------------------------
+
+# DGL_KeyCode
+
+These values are used with the DGL_Input key functions to specify which key or mouse button to check. Letter and number keys can also be specified with their uppercase character, such as `'A'` or `'1'`.
+
+## Enum Values
+
+Mouse buttons
+- DGL_MOUSE_LEFT
+- DGL_MOUSE_RIGHT
+- DGL_MOUSE_MIDDLE
+- DGL_MOUSE_BUTTON_4
+- DGL_MOUSE_BUTTON_5
+
+Letters and numbers
+- DGL_KEY_A to DGL_KEY_Z
+- DGL_KEY_0 to DGL_KEY_9 - The number keys above the letters.
+
+Arrow keys
+- DGL_KEY_LEFT
+- DGL_KEY_UP
+- DGL_KEY_RIGHT
+- DGL_KEY_DOWN
+
+Modifier keys
+- DGL_KEY_SHIFT - Either shift key.
+- DGL_KEY_LEFT_SHIFT
+- DGL_KEY_RIGHT_SHIFT
+- DGL_KEY_CONTROL - Either control key.
+- DGL_KEY_LEFT_CONTROL
+- DGL_KEY_RIGHT_CONTROL
+- DGL_KEY_ALT - Either alt key.
+- DGL_KEY_LEFT_ALT
+- DGL_KEY_RIGHT_ALT
+- DGL_KEY_LEFT_SUPER - The left Windows key.
+- DGL_KEY_RIGHT_SUPER - The right Windows key.
+
+Other keys
+- DGL_KEY_SPACE
+- DGL_KEY_ENTER - Either enter key, including the one on the number pad.
+- DGL_KEY_ESCAPE
+- DGL_KEY_BACKSPACE
+- DGL_KEY_TAB
+- DGL_KEY_INSERT
+- DGL_KEY_DELETE
+- DGL_KEY_HOME
+- DGL_KEY_END
+- DGL_KEY_PAGE_UP
+- DGL_KEY_PAGE_DOWN
+- DGL_KEY_PAUSE
+- DGL_KEY_PRINT_SCREEN
+- DGL_KEY_MENU
+- DGL_KEY_CAPS_LOCK
+- DGL_KEY_NUM_LOCK
+- DGL_KEY_SCROLL_LOCK
+- DGL_KEY_F1 to DGL_KEY_F24
+
+Punctuation
+- DGL_KEY_SEMICOLON
+- DGL_KEY_EQUAL
+- DGL_KEY_COMMA
+- DGL_KEY_MINUS
+- DGL_KEY_PERIOD
+- DGL_KEY_SLASH - The / key.
+- DGL_KEY_GRAVE_ACCENT - The ` key.
+- DGL_KEY_LEFT_BRACKET
+- DGL_KEY_BACKSLASH - The \\ key.
+- DGL_KEY_RIGHT_BRACKET
+- DGL_KEY_APOSTROPHE - The ' key.
+
+Number pad
+- DGL_KEY_NUMPAD_0 to DGL_KEY_NUMPAD_9
+- DGL_KEY_NUMPAD_MULTIPLY
+- DGL_KEY_NUMPAD_ADD
+- DGL_KEY_NUMPAD_SUBTRACT
+- DGL_KEY_NUMPAD_DECIMAL
+- DGL_KEY_NUMPAD_DIVIDE
+
+## Related
+
+- [DGL_Input_KeyDown](Input/#dgl_input_keydown)
+- [DGL_Input_KeyReleased](Input/#dgl_input_keyreleased)
+- [DGL_Input_KeyTriggered](Input/#dgl_input_keytriggered)
+- [DGL_Input_LastKeyTriggered](Input/#dgl_input_lastkeytriggered)
 
 --------------------------
 
 # DGL_Mat4
 
-This struct is used to pass matrix data to functions.
+A 4x4 matrix used to pass data to functions. The first index is the row and the second is the column. For a transformation matrix, the X and Y position are in the last column (`m[0][3]` and `m[1][3]`).
 
 ## Struct Members
 
@@ -84,6 +247,7 @@ This struct is used to pass matrix data to functions.
 ## Related
 
 - [DGL_Graphics_SetCB_TransformMatrix](Graphics/#dgl_graphics_setcb_transformmatrix)
+- [DGL_ConstantBuffer](#dgl_constantbuffer)
 
 --------------------------
 
@@ -117,9 +281,8 @@ These values are used to specify which pixel shader to use when drawing.
 
 ## Enum Values
 
-- DGL_SM_COLOR - Draw with color data from the mesh.
-- DGL_SM_TEXTURE - Draw using data from the current texture.
-- DGL_SM_CUSTOM - Draw using a custom pixel shader.
+- DGL_PSM_DEFAULT - Draw using the default pixel shader, which combines the texture with the color of the mesh.
+- DGL_PSM_CUSTOM - Draw using the last custom pixel shader that was set with [DGL_Graphics_SetCustomPixelShader](Graphics/#dgl_graphics_setcustompixelshader).
 
 ## Related
 
@@ -129,21 +292,24 @@ These values are used to specify which pixel shader to use when drawing.
 
 # DGL_SysInitInfo
 
-This struct is used to tell DGL information it needs to create the window. It is passed as a parameter to the DGL_System_Init() function. Make sure that all variables in the struct are set correctly.
+The initialization data DGL needs to create the window. It is passed as a parameter to the [DGL_System_Init](System/#dgl_system_init) function. Every variable has a default value, so you only need to set the ones you want to change.
+
+File paths are relative to the working directory. This is the project folder when running from Visual Studio, and usually the folder that contains the executable when running it directly.
 
 ## Struct Members
 
-- mAppInstance (HINSTANCE) - This should be set to the first parameter from WinMain. It is used to identify the application instance when creating and closing the window.
-- mShow (int) - This should be set to the fourth parameter from WinMain. It is used when creating the window to control whether it is shown or not.
-- mWindowWidth (unsigned) - The width of the window to be created, including the size of the border (if using).
-- mWindowHeight (unsigned) - The height of the window to be created, including the size of the title bar and border (if using).
-- mMaxFrameRate (unsigned) - The maximum number of frames per second that the framerate controller should apply.
-- mClassStyle (unsigned) - The Window Class Style to be used. This should usually be set to `"CS_HREDRAW | CS_VREDRAW"`.
-- mWindowStyle (unsigned) - The Window Style to be used. If you are unsure, use `"WS_OVERLAPPEDWINDOW"` for a windowed application or `"WS_EX_TOPMOST | WS_POPUP"` for a fullscreen application. When using `"WS_OVERLAPPEDWINDOW"`, adding `"^ WS_THICKFRAME"` will disable resizing.
-- mWindowTitle (const char*) - The text to be shown in the top bar of a windowed application.
-- mCreateConsole (BOOL) - Specifies whether a debug console should be created. Use TRUE to show the console and FALSE to hide it. This console will display output from `stdout` and `stderr`, including `printf` output.
-- mWindowIcon (int) - The icon resource definition to use for the window title bar icon. Visual Studio will automatically create a file named Resource.h and a .ico file with the same name as your project. You can edit the .ico file with your own custom icon. Usually what you will set this to is `IDI_YOURPROJECTNAME`.
-- pWindowsCallback (WNDPROC) - This should be set to the name of your Windows callback function. When created automatically by Visual Studio this is usually called `WndProc`. 
+- windowSize ([DGL_Vec2](#dgl_vec2)) - The width (X) and height (Y) of the window. This is the size of the drawable area, not including the title bar and borders. When `fullscreen` is true the monitor's resolution is used instead, and this is the size the window will have if it is changed to a normal window. The default is 1024 by 768. It can be changed later with [DGL_Window_SetSize](Window/#dgl_window_setsize) or [DGL_Window_SetSizeAndPosition](Window/#dgl_window_setsizeandposition).
+- maxFrameRate (unsigned int) - The maximum number of frames per second that the framerate controller should allow. The default is 0, which means there is no maximum. When `vsync` is true, the framerate also can't be higher than the monitor's refresh rate.
+- windowTitle (const char*) - The text to be shown in the title bar of the window. The default is `"DGL"`.
+- createConsole (bool) - Use true to create a console window along with the game window. The console will display output from `stdout` and `stderr`, including `printf` output. This only has an effect on Windows. The default is false.
+- fullscreen (bool) - Use true to create a fullscreen window on the primary monitor, or false for a normal window. The default is false. It can be changed later with [DGL_Window_SetFullscreen](Window/#dgl_window_setfullscreen).
+- resizable (bool) - Use true to allow the user to resize the window, or false to keep it at a fixed size. The default is true. It can be changed later with [DGL_Window_SetResizable](Window/#dgl_window_setresizable).
+- decorated (bool) - Use true to show the title bar and borders, or false for a borderless window. The default is true. It can be changed later with [DGL_Window_SetDecorated](Window/#dgl_window_setdecorated).
+- windowIconFile (const char*) - The path to an image file (such as a .png) to use for the window title bar icon. The default is NULL, which uses the default icon. Window icons are not supported on macOS or on Linux systems that use Wayland.
+- defaultPixelShader (const char*) - The name of the default pixel shader file. It must be in the folder specified in `defaultShaderPath`. The default is `"PixelShader.frag"`.
+- defaultVertexShader (const char*) - The name of the default vertex shader file. It must be in the folder specified in `defaultShaderPath`. The default is `"VertexShader.vert"`.
+- defaultShaderPath (const char*) - The path to the folder that contains the default shader files. The default is `"shaders/"`.
+- vsync (bool) - Use true for frames to wait for the monitor to be ready (vertical sync), or false to show frames as soon as they are finished, which can cause tearing. The default is false. It can be changed later with [DGL_Graphics_SetVsync](Graphics/#dgl_graphics_setvsync).
 
 ## Related
 
@@ -158,6 +324,8 @@ This is the type used for texture data. You will only be working with pointers t
 ## Related
 
 - [DGL_Graphics_LoadTexture](Graphics/#dgl_graphics_loadtexture)
+- [DGL_Graphics_LoadTextureFromMemory](Graphics/#dgl_graphics_loadtexturefrommemory)
+- [DGL_Graphics_CreateRenderTexture](Graphics/#dgl_graphics_createrendertexture)
 - [DGL_Graphics_FreeTexture](Graphics/#dgl_graphics_freetexture)
 - [DGL_Graphics_SetTexture](Graphics/#dgl_graphics_settexture)
 
@@ -197,7 +365,7 @@ These values are used to specify the type of sampling to use when drawing textur
 
 # DGL_Vec2
 
-This struct is used to pass sets of floats to functions and to return data from functions.
+A 2D vector used to pass sets of floats to functions and to return data from functions.
 
 ## Struct Members
 
@@ -228,9 +396,8 @@ These values are used to specify which vertex shader to use when drawing.
 
 ## Enum Values
 
-- DGL_SM_COLOR - Draw with color data from the mesh.
-- DGL_SM_TEXTURE - Draw using data from the current texture.
-- DGL_SM_CUSTOM - Draw using a custom vertex shader.
+- DGL_VSM_DEFAULT - Draw using the default vertex shader.
+- DGL_VSM_CUSTOM - Draw using the last custom vertex shader that was set with [DGL_Graphics_SetCustomVertexShader](Graphics/#dgl_graphics_setcustomvertexshader).
 
 ## Related
 

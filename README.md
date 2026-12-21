@@ -14,8 +14,8 @@ The repository is structured as follows:
 ## Building with CMake (Windows, Linux, and macOS)
 
 You need:
-- The [Vulkan SDK](https://vulkan.lunarg.com), with the `VULKAN_SDK` environment variable set. It provides the Vulkan loader, the DXC shader compiler, and on macOS, MoltenVK (which runs Vulkan on top of Metal). On macOS, choose the system global installation so programs can find MoltenVK.
-- [vcpkg](https://vcpkg.io), with the `VCPKG_ROOT` environment variable set. It downloads GLFW, stb, and the Vulkan Memory Allocator.
+- The [Vulkan SDK](https://vulkan.lunarg.com), with the `VULKAN_SDK` environment variable set. It provides the Vulkan loader and, on macOS, MoltenVK (which runs Vulkan on top of Metal). On macOS, choose the system global installation so programs can find MoltenVK.
+- [vcpkg](https://vcpkg.io), with the `VCPKG_ROOT` environment variable set. It downloads GLFW, glslang (which compiles shaders), stb, and the Vulkan Memory Allocator.
 - On Linux, the packages GLFW needs to build, for example on Ubuntu: `sudo apt install pkg-config libxinerama-dev libxcursor-dev xorg-dev libglu1-mesa-dev libwayland-dev libxkbcommon-dev wayland-protocols`.
 
 Then, from the root folder:
@@ -25,7 +25,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --config Debug
 ```
 
-The library, the DXC library, the programs, and their `shaders` folders are put in `build/bin` (`build/bin/Debug` with Visual Studio). Run the programs from that folder, since the default shaders are loaded from `shaders/` relative to the working folder. `DGL_Test --selftest` runs the automatic checks.
+The library, the programs, and their `shaders` folders are put in `build/bin` (`build/bin/Debug` with Visual Studio). Run the programs from that folder, since the default shaders are loaded from `shaders/` relative to the working folder. `DGL_Test --selftest` runs the automatic checks.
 
 Platform differences:
 - The keyboard and mouse checks in the self-test only run on Windows.
