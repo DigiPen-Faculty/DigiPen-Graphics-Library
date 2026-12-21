@@ -39,7 +39,7 @@ typedef struct DGL_Mat4
     float m[4][4]{ 0 };
 } DGL_Mat4;
 
-// This struct is used to pass RBGA color data to functions. 
+// This struct is used to pass RGBA color data to functions. 
 // Color values should be between 0.0 and 1.0.
 typedef struct DGL_Color
 {
@@ -55,12 +55,12 @@ typedef struct DGL_SysInitInfo
 {
     // Specifies the width and height of the window to be created, using X for width.
     // This is the size of the drawable area of the window (not including the title bar and borders).
-    // When "fullscreen" is true this is ignored and the monitor's resolution is used.
+    // When "fullscreen" is true the monitor's resolution is used instead.
     // Can be changed later with DGL_Window_SetSize or DGL_Window_SetSizeAndPosition.
     DGL_Vec2 windowSize{ 1024, 768 };
 
     // Sets the framerate controller's maximum framerate. Use 0 for no maximum.
-    // The framerate can't be higher than the monitor's refresh rate unless vsync is turned off.
+    // When "vsync" is true, the framerate also can't be higher than the monitor's refresh rate.
     unsigned int maxFrameRate{ 0 };
 
     // Sets the window title text that will be shown on the top bar of a windowed application.
@@ -69,7 +69,7 @@ typedef struct DGL_SysInitInfo
 
     // Use true to create a console window along with the game window.
     // This console will display output from stdout and stderr, including printf output.
-    // This setting can't be changed later.
+    // This only has an effect on Windows. This setting can't be changed later.
     bool createConsole{ false };
 
     // Use true to create a fullscreen window on the primary monitor, false for a normal window.
@@ -84,7 +84,8 @@ typedef struct DGL_SysInitInfo
     // Can be changed later with DGL_Window_SetDecorated.
     bool decorated{ true };
 
-    // The relative path to an image file (such as a .png) to use for the window title bar icon.
+    // The path to an image file (such as a .png) to use for the window title bar icon,
+    // relative to the working directory.
     // Leave as NULL to use the default icon. This setting can't be changed later.
     const char* windowIconFile{ nullptr };
 
@@ -99,10 +100,10 @@ typedef struct DGL_SysInitInfo
     const char* defaultVertexShader{ "VertexShader.vert" };
 
     // The path to the folder where the default shader files are located,
-    // relative to the game executable. This setting can't be changed later.
+    // relative to the working directory. This setting can't be changed later.
     const char* defaultShaderPath{ "shaders/" };
 
-    // Specifies whether frames will wait for the monitor to be read (true) 
+    // Specifies whether frames will wait for the monitor to be ready (true) 
     // or will be shown as soon as finished (false).
     // This can be changed later with DGL_Graphics_SetVsync.
     bool vsync{ false };
@@ -125,7 +126,7 @@ typedef struct DGL_VertexShader DGL_VertexShader;
 // Do not modify this struct unless you are sure you know what you're doing!
 struct DGL_ConstantBuffer
 {
-    // The world view matrix, taking into account the window size, camera position, and scale.
+    // The world view matrix, taking into account the window size and the camera position, rotation, and zoom.
     DGL_Mat4 worldMatrix{
         1.0f, 0.0f, 0.0f, 0.0f,
         0.0f, 1.0f, 0.0f, 0.0f,
@@ -138,7 +139,7 @@ struct DGL_ConstantBuffer
     DGL_Color tintColor{ 1.0f, 1.0f, 1.0f, 1.0f };
     // The texture offset coordinates to use when getting texture data for the object.
     DGL_Vec2 texOffset{ 0, 0 };
-    // The alpha value to multiply with the color.
+    // The alpha value to multiply with the alpha of the color.
     float alpha{ 1.0f };
     // Extra data which can be used by custom shaders.
     float shaderFloat{ 0 };
@@ -331,13 +332,14 @@ DGL_API bool DGL_System_Init(const DGL_SysInitInfo& sysInitInfo);
 
 // Tells the framerate controller a new frame is beginning, and delays if necessary to match max framerate.
 // This must be called at the beginning of every update loop.
-// While the window is minimized, the frame rate is limited to the monitor's refresh rate.
+// While the window is minimized, the framerate is also limited to the monitor's refresh rate.
 DGL_API void DGL_System_FrameControl(void);
 
 // Updates input and window messages. Should be called near the beginning of the update loop.
 DGL_API void DGL_System_Update(void);
 
 // Shuts down the graphics system and the window.
+// If any meshes, textures, or shaders were not freed an error will be set.
 DGL_API void DGL_System_Exit(void);
 
 // Returns false if there is no window, and true if there is.
@@ -347,17 +349,18 @@ DGL_API bool DGL_System_DoesWindowExist(void);
 // Tells the window to close. After this, DGL_System_DoesWindowExist() will return false.
 DGL_API void DGL_System_CloseWindow(void);
 
-// Returns the native operating system window handle (an HWND on Windows), or NULL if there is no window.
+// Returns the native operating system window handle (an HWND), or NULL if there is no window.
+// This is only available on Windows. It will always return NULL on other systems.
 // This is only needed for advanced uses, such as passing the window to another library.
 DGL_API void* DGL_System_GetNativeWindowHandle(void);
 
 // Returns the time between the beginning of the last frame and the beginning of this frame, in seconds.
 DGL_API double DGL_System_GetDeltaTime(void);
 
-// Returns the current system time, in seconds.
+// Returns the current system time, in seconds since January 1, 1970 (UTC).
 DGL_API double DGL_System_GetTime(void);
 
-// Returns the text of the last error in the DGL systems.
+// Returns the text of the last error in the DGL systems, or an empty string if there hasn't been one.
 DGL_API const char* DGL_System_GetLastError(void);
 
 
@@ -366,6 +369,8 @@ DGL_API const char* DGL_System_GetLastError(void);
 //*************************************************************************************************
 
 // Takes a position in screen coordinates and returns the equivalent in world coordinates.
+// Screen coordinates go from (0, 0) at the top left corner of the window 
+// to (width, height) at the bottom right corner.
 DGL_API DGL_Vec2 DGL_Camera_ScreenCoordToWorld(const DGL_Vec2& position);
 
 // Takes a position in world coordinates and returns the equivalent in screen coordinates.
@@ -421,7 +426,7 @@ DGL_API void DGL_Graphics_SetCustomPixelShader(const DGL_PixelShader* shader);
 // Sets the custom vertex shader to use when using DGL_VSM_CUSTOM shader mode.
 DGL_API void DGL_Graphics_SetCustomVertexShader(const DGL_VertexShader* shader);
 
-// Sets the texture to use when drawing with the texture-based pixel shader.
+// Sets the texture to use for all meshes drawn after this call.
 DGL_API void DGL_Graphics_SetTexture(const DGL_Texture* texture);
 
 //-------------------------------------------------------------------------------------------------
@@ -429,12 +434,12 @@ DGL_API void DGL_Graphics_SetTexture(const DGL_Texture* texture);
 
 // Loads a pixel shader with the provided name and path into memory.
 // This can be a GLSL file, or a file of compiled SPIR-V code with the extension .spv.
-// Returns a pointer to the new pixel shader instance.
+// Returns a pointer to the new pixel shader instance, or NULL if there was a problem.
 DGL_API DGL_PixelShader* DGL_Graphics_LoadPixelShader(const char* filename);
 
 // Loads a vertex shader with the provided name and path into memory.
 // This can be a GLSL file, or a file of compiled SPIR-V code with the extension .spv.
-// Returns a pointer to the new vertex shader instance.
+// Returns a pointer to the new vertex shader instance, or NULL if there was a problem.
 DGL_API DGL_VertexShader* DGL_Graphics_LoadVertexShader(const char* filename);
 
 // Unloads the provided pixel shader from memory.
@@ -452,16 +457,17 @@ DGL_API void DGL_Graphics_FreeVertexShader(DGL_VertexShader** shader);
 // File names with characters other than English letters must be in UTF-8.
 // Setting generateMipmaps to true will make textures that are drawn much smaller than their real 
 // size look smoother, but also use a third more memory. This should usually be false for pixel art.
-// Returns a pointer to the new texture instance.
+// Returns a pointer to the new texture instance, or NULL if there was a problem.
 DGL_API DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName, bool generateMipmaps = false);
 
 // Loads a texture from the provided array of colors.
 // Color data should include four char values for every pixel (R G B A).
-// Returns a pointer to the new texture instance.
+// Returns a pointer to the new texture instance, or NULL if there was a problem.
 DGL_API DGL_Texture* DGL_Graphics_LoadTextureFromMemory(const unsigned char* data, int width, int height);
 
 // Creates a texture that will be used for drawing to.
 // It can also be drawn to the screen like a normal texture, once it has data.
+// Returns a pointer to the new texture instance, or NULL if there was a problem.
 DGL_API DGL_Texture* DGL_Graphics_CreateRenderTexture(int width, int height);
 
 // Clears the specified render texture and fills it with the specified color.
@@ -472,24 +478,25 @@ DGL_API void DGL_Graphics_ClearRenderTexture(const DGL_Texture* renderTexture, c
 // The pointer passed in will be set to NULL.
 DGL_API void DGL_Graphics_FreeTexture(DGL_Texture** texture);
 
-// Returns the width and height of the texture.
+// Returns the width and height of the texture, in pixels.
 DGL_API DGL_Vec2 DGL_Graphics_GetTextureSize(DGL_Texture* texture);
 
 //-------------------------------------------------------------------------------------------------
 // *** Meshes *************************************************************************************
 
 // Tells the graphics system to start building a new mesh.
-// Any vertices added before this point will be discarded.
+// This must be called before adding vertices, and can't be called again until after calling
+// either DGL_Graphics_EndMesh or DGL_Graphics_EndMeshIndexed.
 DGL_API void DGL_Graphics_StartMesh(void);
 
 // Tells the system to complete a mesh with the existing list of vertices.
-// Returns a pointer to the new mesh instance.
+// Returns a pointer to the new mesh instance, or NULL if there was a problem.
 DGL_API DGL_Mesh* DGL_Graphics_EndMesh(void);
 
 // Tells the system to complete a mesh with the existing list of vertices, and to treat it as an indexed mesh.
 // Requires an array of indices and the size of the array.
 // The indices control which vertices are drawn and in what order. 
-// Returns a pointer to the new mesh instance.
+// Returns a pointer to the new mesh instance, or NULL if there was a problem.
 DGL_API DGL_Mesh* DGL_Graphics_EndMeshIndexed(unsigned* indices, unsigned indexCount);
 
 // Adds a new vertex to the list for the current mesh.
@@ -515,6 +522,7 @@ DGL_API void DGL_Graphics_FinishDrawing(void);
 DGL_API void DGL_Graphics_DrawMesh(const DGL_Mesh* mesh, DGL_DrawMode mode);
 
 // Draws the provided mesh to the provided render texture, with the provided mode.
+// The camera is not used: the position (0, 0) is the center of the texture, and one unit is one pixel.
 DGL_API void DGL_Graphics_DrawMeshToTexture(const DGL_Mesh* mesh, DGL_DrawMode mode, 
     const DGL_Texture* renderTexture);
 
@@ -527,6 +535,8 @@ DGL_API void DGL_Graphics_SetCB_TransformData(const DGL_Vec2& position, const DG
     float rotationRadians);
 
 // Sets the transformation matrix with position, scale, and rotation to use when drawing meshes.
+// The X and Y position must be in the last column (m[0][3] and m[1][3]).
+// This replaces the values from DGL_Graphics_SetCB_TransformData, and the other way around.
 DGL_API void DGL_Graphics_SetCB_TransformMatrix(const DGL_Mat4& transformationMatrix);
 
 // Sets the texture offset to use when drawing meshes with textures.
@@ -545,9 +555,10 @@ DGL_API void DGL_Graphics_SetCB_ShaderFloat(float data);
 // Sets the vector of four floats which is available for custom shaders.
 DGL_API void DGL_Graphics_SetCB_ShaderVec4(const DGL_Color& vector);
 
-// Sets the constant buffer data directly. It is your responsibility to make sure
-// all information is filled out correctly.
-// Note: this will be overwritten when calling any of the other SetCB functions.
+// Sets the constant buffer data directly. 
+// It is your responsibility to make sure all information is filled out correctly.
+// Note: calling any of the other SetCB functions will overwrite the matching part of this data, and
+// the world matrix will be overwritten when the camera or the window size changes.
 DGL_API void DGL_Graphics_SetConstantBuffer(const DGL_ConstantBuffer& data);
 
 
@@ -556,10 +567,10 @@ DGL_API void DGL_Graphics_SetConstantBuffer(const DGL_ConstantBuffer& data);
 //*************************************************************************************************
 
 // Returns the change in the mouse scroll wheel from last frame to this frame.
-// Positive values indicate scrolling up, negative values indicate scrolling down 
+// Positive values indicate scrolling up, negative values indicate scrolling down.
 DGL_API int DGL_Input_GetMouseScrollDelta(void);
 
-// Returns the current X and Y position of the mouse, in screen coordinates.
+// Returns the current X and Y position of the mouse, in screen coordinates (relative to the window).
 DGL_API DGL_Vec2 DGL_Input_GetMousePosition(void);
 
 // Returns the change in mouse position from last frame to this frame. This is 0 on the first frame.
@@ -578,8 +589,8 @@ DGL_API bool DGL_Input_KeyTriggered(unsigned char key);
 // Use a DGL_KeyCode value or an uppercase character.
 DGL_API bool DGL_Input_KeyReleased(unsigned char key);
 
-// Returns the last key that was triggered (down this frame and not down last frame).
-// If no key no key was triggered, will return 0.
+// Returns the last key or mouse button that was triggered (down this frame and not down last frame).
+// If no key was triggered this frame, will return 0.
 DGL_API unsigned char DGL_Input_LastKeyTriggered(void);
 
 // Pass in false to hide the mouse cursor and true to display it.
@@ -599,13 +610,13 @@ DGL_API bool DGL_Input_GamepadButtonDown(int gamepad, DGL_GamepadButton button);
 DGL_API bool DGL_Input_GamepadButtonTriggered(int gamepad, DGL_GamepadButton button);
 
 // Returns true if the specified gamepad button is currently not down but was down last frame.
-// Also returns false if the gamepad isn't connected or the window doesn't have focus.
+// If a button is down when the gamepad is disconnected or the window loses focus, it counts as released.
 DGL_API bool DGL_Input_GamepadButtonReleased(int gamepad, DGL_GamepadButton button);
 
 // Returns the position of the specified gamepad stick or trigger. 
 // See the DGL_GamepadAxis values for the range.
-// Will be 0 when the stick is close to its center.
-// Also returns false if the gamepad isn't connected or the window doesn't have focus.
+// Will be 0 when the stick is close to its center or the trigger is barely pressed.
+// Also returns 0 if the gamepad isn't connected or the window doesn't have focus.
 DGL_API float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis);
 
 
@@ -618,7 +629,7 @@ DGL_API float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis);
 // the application window is minimized or un-selected.
 DGL_API bool DGL_Window_HasFocus(void);
 
-// Returns the width and height of the user's current monitor.
+// Returns the width and height of the monitor that the window is on.
 DGL_API DGL_Vec2 DGL_Window_GetMonitorSize(void);
 
 // Returns the size of the client area of the window (not including title bar or borders).
@@ -626,7 +637,8 @@ DGL_API DGL_Vec2 DGL_Window_GetSize(void);
 
 // Changes the width, height, and position of the application window.
 // The width and height are the size of the drawable area (not including the title bar and borders).
-// The position is the top left corner of the drawable area, in screen coordinates.
+// The position is the top left corner of the drawable area, in desktop coordinates
+// (where (0, 0) is the top left corner of the primary monitor).
 // Has no effect while the window is fullscreen.
 DGL_API void DGL_Window_SetSizeAndPosition(int windowWidth, int windowHeight, int windowLeftPos, 
     int windowTopPos);
