@@ -54,6 +54,9 @@ public:
     // (window width, window height) in the bottom right corner
     DGL_Vec2 ScreenToWorld(const DGL_Vec2& screenPos) const;
 
+    // Translates a position in world coordinates to the equivalent screen coordinates
+    DGL_Vec2 WorldToScreen(const DGL_Vec2& worldPos) const;
+
     // Screen to world calculation for an arbitrary screen
     static DGL_Vec2 ScreenToWorld(const DGL_Vec2& screenPos, const DGL_Vec2& screenSize,
         const DGL_Vec2& position, float rotation, float width, float height);

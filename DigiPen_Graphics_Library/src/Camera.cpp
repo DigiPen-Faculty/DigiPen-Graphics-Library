@@ -157,4 +157,22 @@ DGL_Vec2 CameraObject::ScreenToWorld(const DGL_Vec2& screenPos, const DGL_Vec2& 
     };
 }
 
+//*************************************************************************************************
+DGL_Vec2 CameraObject::WorldToScreen(const DGL_Vec2& worldPos) const
+{
+    // Undo the camera position, then the rotation
+    float x = worldPos.x - mCameraPosition.x;
+    float y = worldPos.y - mCameraPosition.y;
+    float cosine = cosf(mRotation);
+    float sine = sinf(mRotation);
+    float rotatedX = x * cosine - y * sine;
+    float rotatedY = x * sine + y * cosine;
+
+    // Undo the zoom, then measure from the top left corner of the window (with +Y down)
+    return {
+        mWindowSize.x / 2.0f + rotatedX / mScale,
+        mWindowSize.y / 2.0f - rotatedY / mScale
+    };
+}
+
 } // namespace DGL
