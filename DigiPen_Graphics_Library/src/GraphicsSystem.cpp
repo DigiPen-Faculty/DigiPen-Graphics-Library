@@ -314,6 +314,45 @@ void GraphicsSystem::ReleaseTexture(DGL_Texture* texture)
 }
 
 //*************************************************************************************************
+DGL_Vec2 GraphicsSystem::GetTextureSize(const DGL_Texture* texture)
+{
+    if (!texture)
+        return DGL_Vec2{ 0 };
+
+    if (!IsLoaded(texture))
+    {
+        gError->SetError("Called DGL_Graphics_GetTextureSize with a texture that was freed or is not valid.");
+        return DGL_Vec2{ 0 };
+    }
+
+    return DGL_Vec2{ (float)texture->image.extent.width, (float)texture->image.extent.height };
+}
+
+//*************************************************************************************************
+bool GraphicsSystem::IsLoaded(const DGL_Texture* texture) const
+{
+    return mTextures.contains(texture);
+}
+
+//*************************************************************************************************
+bool GraphicsSystem::IsLoaded(const DGL_Mesh* mesh) const
+{
+    return mMeshes.contains(mesh);
+}
+
+//*************************************************************************************************
+bool GraphicsSystem::IsLoaded(const DGL_PixelShader* shader) const
+{
+    return mPixelShaders.contains(shader);
+}
+
+//*************************************************************************************************
+bool GraphicsSystem::IsLoaded(const DGL_VertexShader* shader) const
+{
+    return mVertexShaders.contains(shader);
+}
+
+//*************************************************************************************************
 void GraphicsSystem::SetCurrentTexture(const DGL_Texture* texture)
 {
     // Save the texture
@@ -332,6 +371,12 @@ void GraphicsSystem::ClearRenderTexture(const DGL_Texture* renderTexture, const 
     if (!renderTexture)
     {
         gError->SetError("Called DGL_Graphics_ClearRenderTexture with a NULL texture pointer.");
+        return;
+    }
+
+    if (!IsLoaded(renderTexture))
+    {
+        gError->SetError("Called DGL_Graphics_ClearRenderTexture with a texture that was freed or is not valid.");
         return;
     }
 
@@ -497,6 +542,12 @@ void GraphicsSystem::DrawMeshToTexture(const DGL_Mesh* mesh, DGL_DrawMode mode, 
         return;
     }
 
+    if (!IsLoaded(renderTexture))
+    {
+        gError->SetError("Called DGL_Graphics_DrawMeshToTexture with a texture that was freed or is not valid.");
+        return;
+    }
+
     if (!renderTexture->IsRenderTexture())
     {
         gError->SetError("Called DGL_Graphics_DrawMeshToTexture with a texture that is not set up for rendering.");
@@ -561,6 +612,12 @@ void GraphicsSystem::Draw(const DGL_Mesh* mesh, DGL_DrawMode mode, const DGL_Tex
         return;
     }
 
+    if (!IsLoaded(mesh))
+    {
+        gError->SetError(std::string("Called ") + functionName + " with a mesh that was freed or is not valid.");
+        return;
+    }
+
     if (!Renderer.IsUpdateStarted())
     {
         gError->SetError("Tried to draw a mesh either before DGL_Graphics_StartDrawing was called or after DGL_Graphics_FinishDrawing was called.");
@@ -570,6 +627,13 @@ void GraphicsSystem::Draw(const DGL_Mesh* mesh, DGL_DrawMode mode, const DGL_Tex
     if (!mCurrentTexture)
     {
         gError->SetError("Trying to draw a mesh with a NULL texture pointer.");
+        return;
+    }
+
+    if (!IsLoaded(mCurrentTexture))
+    {
+        gError->SetError("Trying to draw a mesh with a texture that was freed or is not valid. "
+            "Call DGL_Graphics_SetTexture with a valid texture.");
         return;
     }
 
@@ -584,6 +648,15 @@ void GraphicsSystem::Draw(const DGL_Mesh* mesh, DGL_DrawMode mode, const DGL_Tex
     if (!vertexShader || !pixelShader)
     {
         gError->SetError("Tried to draw using a custom shader mode without setting a custom shader.");
+        return;
+    }
+
+    // The default shaders aren't in the lists of loaded shaders, so only the custom ones are checked
+    if ((mShaderManager.mCurrentPixelShaderMode == DGL_PSM_CUSTOM && !IsLoaded(pixelShader)) ||
+        (mShaderManager.mCurrentVertexShaderMode == DGL_VSM_CUSTOM && !IsLoaded(vertexShader)))
+    {
+        gError->SetError("Tried to draw using a custom shader that was freed or is not valid. "
+            "Call DGL_Graphics_SetCustomPixelShader or DGL_Graphics_SetCustomVertexShader with a valid shader.");
         return;
     }
 
@@ -785,10 +858,7 @@ void DGL_Graphics_FreeTexture(DGL_Texture** texture)
 //*************************************************************************************************
 DGL_Vec2 DGL_Graphics_GetTextureSize(DGL_Texture* texture)
 {
-    if (!texture)
-        return DGL_Vec2{ 0 };
-
-    return DGL_Vec2{ (float)texture->image.extent.width, (float)texture->image.extent.height };
+    return gGraphics->GetTextureSize(texture);
 }
 
 //*************************************************************************************************

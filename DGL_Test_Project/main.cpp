@@ -820,6 +820,48 @@ void CheckErrors()
     Check(!texture && strstr(DGL_System_GetLastError(), "largest size"), "A texture that is too large is an error");
     DGL_Graphics_FreeTexture(&texture);
 
+    // Copies of pointers to things that were freed are reported instead of being used. Everything is
+    // created before anything is freed, so nothing new can be given the address of something freed.
+    DGL_Texture* freedTexture = CreateColorTexture(4, 255, 0, 0);
+    DGL_Texture* freedTarget = DGL_Graphics_CreateRenderTexture(4, 4);
+    DGL_Mesh* freedMesh = CreateBigTriangle(white);
+    DGL_PixelShader* freedShader = DGL_Graphics_LoadPixelShader("shaders/PixelShader.frag");
+    DGL_Texture* textureCopy = freedTexture;
+    DGL_Texture* targetCopy = freedTarget;
+    DGL_Mesh* meshCopy = freedMesh;
+    DGL_PixelShader* shaderCopy = freedShader;
+    DGL_Graphics_FreeTexture(&freedTexture);
+    DGL_Graphics_FreeTexture(&freedTarget);
+    DGL_Graphics_FreeMesh(&freedMesh);
+    DGL_Graphics_FreePixelShader(&freedShader);
+
+    DGL_Vec2 size = DGL_Graphics_GetTextureSize(textureCopy);
+    Check(size.x == 0.0f && size.y == 0.0f && strstr(DGL_System_GetLastError(), "freed"),
+        "Getting the size of a freed texture is an error");
+    DGL_Graphics_ClearRenderTexture(targetCopy, white);
+    Check(strstr(DGL_System_GetLastError(), "freed") != nullptr, "Clearing a freed render texture is an error");
+
+    DGL_System_Update();
+    DGL_Graphics_StartDrawing();
+    DGL_Graphics_SetTexture(gScene.whiteTexture);
+    DGL_Graphics_DrawMesh(meshCopy, DGL_DM_TRIANGLELIST);
+    Check(strstr(DGL_System_GetLastError(), "mesh that was freed") != nullptr, "Drawing a freed mesh is an error");
+    DGL_Graphics_DrawMeshToTexture(gScene.whiteSquare, DGL_DM_TRIANGLELIST, targetCopy);
+    Check(strstr(DGL_System_GetLastError(), "texture that was freed") != nullptr,
+        "Drawing to a freed render texture is an error");
+    DGL_Graphics_SetTexture(textureCopy);
+    DGL_Graphics_DrawMesh(gScene.whiteSquare, DGL_DM_TRIANGLELIST);
+    Check(strstr(DGL_System_GetLastError(), "texture that was freed") != nullptr,
+        "Drawing with a freed texture is an error");
+    DGL_Graphics_SetTexture(gScene.whiteTexture);
+    DGL_Graphics_SetCustomPixelShader(shaderCopy);
+    DGL_Graphics_SetShaderMode(DGL_PSM_CUSTOM, DGL_VSM_DEFAULT);
+    DGL_Graphics_DrawMesh(gScene.whiteSquare, DGL_DM_TRIANGLELIST);
+    Check(strstr(DGL_System_GetLastError(), "shader that was freed") != nullptr,
+        "Drawing with a freed custom shader is an error");
+    DGL_Graphics_SetShaderMode(DGL_PSM_DEFAULT, DGL_VSM_DEFAULT);
+    DGL_Graphics_FinishDrawing();
+
     void* window = DGL_System_GetNativeWindowHandle();
     Check(!DGL_System_Init(DGL_SysInitInfo{}) && strstr(DGL_System_GetLastError(), "without calling DGL_System_Exit"),
         "Calling Init twice is an error");

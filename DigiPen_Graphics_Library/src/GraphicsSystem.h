@@ -56,6 +56,9 @@ public:
     // Releases the texture and deletes the struct
     void ReleaseTexture(DGL_Texture* texture);
 
+    // Returns the size of the texture, or 0 if it isn't valid
+    DGL_Vec2 GetTextureSize(const DGL_Texture* texture);
+
     // Sets the texture to use when drawing a mesh
     void SetCurrentTexture(const DGL_Texture* texture);
 
@@ -99,6 +102,13 @@ public:
 
 private:
     void CreateTransformMatrix();
+
+    // Return true if the pointer is to something that is loaded. A pointer to something that was freed (or
+    // that was loaded before DGL_System_Exit) is not, so it must not be used.
+    bool IsLoaded(const DGL_Texture* texture) const;
+    bool IsLoaded(const DGL_Mesh* mesh) const;
+    bool IsLoaded(const DGL_PixelShader* shader) const;
+    bool IsLoaded(const DGL_VertexShader* shader) const;
 
     // Checks the draw call and draws the mesh (to the render texture, if it isn't null).
     // functionName is the API function, for error messages.
