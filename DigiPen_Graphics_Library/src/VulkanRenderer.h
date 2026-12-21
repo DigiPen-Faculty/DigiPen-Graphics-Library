@@ -17,8 +17,8 @@ namespace DGL
 
 namespace Texture
 {
-    unique_ptr<DGL_Texture> CreateTexture(const unsigned char* pixels, int width, int height);
-    unique_ptr<DGL_Texture> LoadTextureFile(const char* filename);
+    unique_ptr<DGL_Texture> CreateTexture(const unsigned char* pixels, int width, int height, bool generateMipmaps);
+    unique_ptr<DGL_Texture> LoadTextureFile(const char* filename, bool generateMipmaps);
     unique_ptr<DGL_Texture> CreateRenderTexture(int width, int height);
 }
 
@@ -49,6 +49,9 @@ public:
     // Set the sampler state to use on the next draw
     void SetSamplerState(DGL_TextureSampleMode sampleMode, DGL_TextureAddressMode addressMode);
 
+    // Set whether to wait for vertical sync, starting with the next frame
+    void SetVsync(bool enabled);
+
     // Adjust to a change in window size
     void ResetOnSizeChange();
 
@@ -65,10 +68,11 @@ public:
     void DestroyBuffer(const GpuBuffer& buffer);
 
     // Creates an image and its view. If pixels is not null it must contain width * height RGBA values
-    // (8 bits per channel), otherwise the image is cleared to transparent black. Returns false if there
-    // was an error, in which case image may be partly created.
+    // (8 bits per channel), otherwise the image is cleared to transparent black. If generateMipmaps is
+    // true, smaller copies of the pixels are also created, for drawing it at smaller sizes. Returns false
+    // if there was an error, in which case image may be partly created.
     bool CreateImage(uint32_t width, uint32_t height, VkFormat format, bool renderTarget, const void* pixels,
-        GpuImage& image);
+        bool generateMipmaps, GpuImage& image);
 
     // Destroys the image and its view once the GPU is no longer using them (it may be empty or partly created)
     void DestroyImage(const GpuImage& image);
@@ -170,9 +174,9 @@ private:
     // their memory. If wait is false, a frame must be submitted next. Returns false if there was an error.
     bool SubmitUploads(bool wait);
 
-    // Records a layout transition for the image
+    // Records a layout transition for the image, or for some of its mipmap levels
     void TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
-        VkImageLayout newLayout);
+        VkImageLayout newLayout, uint32_t firstLevel = 0, uint32_t levelCount = VK_REMAINING_MIP_LEVELS);
 
     // Starts rendering to the window (if renderTarget is null) or to the render target image
     void BeginRendering(const GpuImage* renderTarget, bool clear);
@@ -215,6 +219,8 @@ private:
     // Signaled when rendering to each swap chain image is finished, so it can be presented
     vector<VkSemaphore> mRenderFinished;
     bool mSwapchainDirty{ false };
+    // Whether to wait for vertical sync
+    bool mVsync{ true };
 
     // Frame objects
     FrameData mFrames[cFramesInFlight];

@@ -45,7 +45,7 @@ public:
     void ReleaseVertexShader(const DGL_VertexShader* shader);
 
     // Loads a texture from the provided file
-    DGL_Texture* LoadTexture(const char* fileName);
+    DGL_Texture* LoadTexture(const char* fileName, bool generateMipmaps);
 
     // Loads a texture from the provided pixel data
     DGL_Texture* LoadTextureFromMemory(const unsigned char* data, int width, int height);

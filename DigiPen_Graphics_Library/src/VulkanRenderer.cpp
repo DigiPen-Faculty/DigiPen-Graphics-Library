@@ -31,6 +31,7 @@ DGL_RESTORE_WARNINGS
 
 #include <vulkan/vk_enum_string_helper.h>
 #include <algorithm>
+#include <bit>
 #include <cstddef>
 #include <cstdio>
 #include <cstdlib>
@@ -59,20 +60,20 @@ namespace DGL
 namespace Texture
 {
     //*************************************************************************************************
-    std::unique_ptr<DGL_Texture> CreateTexture(const unsigned char* pixels, int width, int height)
+    std::unique_ptr<DGL_Texture> CreateTexture(const unsigned char* pixels, int width, int height, bool generateMipmaps)
     {
         // 8 bits per channel, without sRGB conversion, like D3D used. If this fails, deleting the
         // texture releases whatever was created (and the renderer set the error message).
         auto texture = std::make_unique<DGL_Texture>();
         if (!gGraphics->Renderer.CreateImage((uint32_t)width, (uint32_t)height, VK_FORMAT_R8G8B8A8_UNORM, false, pixels,
-            texture->image))
+            generateMipmaps, texture->image))
             return nullptr;
 
         return texture;
     }
 
     //*************************************************************************************************
-    std::unique_ptr<DGL_Texture> LoadTextureFile(const char* filename)
+    std::unique_ptr<DGL_Texture> LoadTextureFile(const char* filename, bool generateMipmaps)
     {
         // Load the image as 8-bit RGBA pixels
         int width, height, channels;
@@ -85,7 +86,7 @@ namespace Texture
             return nullptr;
         }
 
-        std::unique_ptr<DGL_Texture> texture = CreateTexture(pixels, width, height);
+        std::unique_ptr<DGL_Texture> texture = CreateTexture(pixels, width, height, generateMipmaps);
         stbi_image_free(pixels);
         return texture;
     }
@@ -95,7 +96,7 @@ namespace Texture
     {
         auto texture = std::make_unique<DGL_Texture>();
         if (!gGraphics->Renderer.CreateImage((uint32_t)width, (uint32_t)height,
-            VulkanRenderer::cRenderTextureFormat, true, nullptr, texture->image))
+            VulkanRenderer::cRenderTextureFormat, true, nullptr, false, texture->image))
             return nullptr;
 
         // Drawing to the texture uses a camera at its center, showing the whole texture
@@ -121,6 +122,29 @@ namespace
         msg += ")";
         gError->SetError(msg);
         return false;
+    }
+
+    //*************************************************************************************************
+    // Returns the best way to show frames with or without vertical sync
+    VkPresentModeKHR ChoosePresentMode(VkPhysicalDevice device, VkSurfaceKHR surface, bool vsync)
+    {
+        // FIFO waits for vertical sync. It is the only mode every system has.
+        if (vsync)
+            return VK_PRESENT_MODE_FIFO_KHR;
+
+        uint32_t count = 0;
+        vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &count, nullptr);
+        std::vector<VkPresentModeKHR> modes(count);
+        vkGetPhysicalDeviceSurfacePresentModesKHR(device, surface, &count, modes.data());
+
+        // Immediate never waits, but can have tearing. Mailbox is the next best choice: it doesn't have
+        // tearing, but some systems still limit it to a few frames each time the monitor refreshes.
+        for (VkPresentModeKHR mode : { VK_PRESENT_MODE_IMMEDIATE_KHR, VK_PRESENT_MODE_MAILBOX_KHR })
+        {
+            if (std::find(modes.begin(), modes.end(), mode) != modes.end())
+                return mode;
+        }
+        return VK_PRESENT_MODE_FIFO_KHR;
     }
 
     //*************************************************************************************************
@@ -308,8 +332,10 @@ size_t VulkanRenderer::PipelineKeyHash::operator()(const PipelineKey& key) const
 }
 
 //*************************************************************************************************
-int VulkanRenderer::Initialize(const DGL_SysInitInfo&)
+int VulkanRenderer::Initialize(const DGL_SysInitInfo& sysInitInfo)
 {
+    mVsync = sysInitInfo.vsync;
+
     if (!CreateInstance() || !ChooseDevice() || !CreateDevice() || !CreateFrameObjects() || !CreateSamplers() ||
         !CreateDescriptorAndPipelineLayouts())
         return 1;
@@ -778,8 +804,7 @@ bool VulkanRenderer::CreateSwapchain()
     info.imageSharingMode = VK_SHARING_MODE_EXCLUSIVE;
     info.preTransform = caps.currentTransform;
     info.compositeAlpha = compositeAlpha;
-    // FIFO waits for vertical sync, like D3D's Present(1, 0)
-    info.presentMode = VK_PRESENT_MODE_FIFO_KHR;
+    info.presentMode = ChoosePresentMode(mPhysicalDevice, mSurface, mVsync);
     info.clipped = VK_TRUE;
     info.oldSwapchain = mSwapchain;
 
@@ -1137,6 +1162,23 @@ void VulkanRenderer::SetSamplerState(DGL_TextureSampleMode sampleMode, DGL_Textu
 }
 
 //*************************************************************************************************
+void VulkanRenderer::SetVsync(bool enabled)
+{
+    if (!mDevice)
+    {
+        gError->SetError("Tried to set vsync when Graphics not initialized.");
+        return;
+    }
+
+    if (mVsync == enabled)
+        return;
+
+    // The swap chain is recreated with the new setting at the start of the next frame
+    mVsync = enabled;
+    mSwapchainDirty = true;
+}
+
+//*************************************************************************************************
 void VulkanRenderer::ResetOnSizeChange()
 {
     if (!mDevice)
@@ -1263,7 +1305,7 @@ void VulkanRenderer::DestroyBuffer(const GpuBuffer& buffer)
 
 //*************************************************************************************************
 bool VulkanRenderer::CreateImage(uint32_t width, uint32_t height, VkFormat format, bool renderTarget,
-    const void* pixels, GpuImage& image)
+    const void* pixels, bool generateMipmaps, GpuImage& image)
 {
     if (width > mMaxImageSize || height > mMaxImageSize)
     {
@@ -1273,18 +1315,23 @@ bool VulkanRenderer::CreateImage(uint32_t width, uint32_t height, VkFormat forma
         return false;
     }
 
+    // Each mipmap level is half the size of the previous one, down to a single pixel
+    const uint32_t mipLevels = generateMipmaps ? (uint32_t)std::bit_width(std::max(width, height)) : 1;
+
     // Create the image in GPU memory
     VkImageCreateInfo imageInfo{ VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
     imageInfo.imageType = VK_IMAGE_TYPE_2D;
     imageInfo.format = format;
     imageInfo.extent = { width, height, 1 };
-    imageInfo.mipLevels = 1;
+    imageInfo.mipLevels = mipLevels;
     imageInfo.arrayLayers = 1;
     imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
     imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
     imageInfo.usage = VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
     if (renderTarget)
         imageInfo.usage |= VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT;
+    if (mipLevels > 1)
+        imageInfo.usage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
     imageInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
     VmaAllocationCreateInfo allocInfo{};
     allocInfo.usage = VMA_MEMORY_USAGE_AUTO;
@@ -1298,7 +1345,7 @@ bool VulkanRenderer::CreateImage(uint32_t width, uint32_t height, VkFormat forma
     viewInfo.image = image.handle;
     viewInfo.viewType = VK_IMAGE_VIEW_TYPE_2D;
     viewInfo.format = format;
-    viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    viewInfo.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, mipLevels, 0, 1 };
     if (!CheckResult(vkCreateImageView(mDevice, &viewInfo, nullptr, &image.view), "Problem creating texture image view."))
         return false;
 
@@ -1336,8 +1383,30 @@ bool VulkanRenderer::CreateImage(uint32_t width, uint32_t height, VkFormat forma
         vkCmdClearColorImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
             &clearColor, 1, &range);
     }
+
+    // Fill each mipmap level by shrinking the previous one, which is then finished
+    VkOffset3D size{ (int32_t)width, (int32_t)height, 1 };
+    for (uint32_t level = 1; level < mipLevels; ++level)
+    {
+        const VkOffset3D nextSize{ std::max(size.x / 2, 1), std::max(size.y / 2, 1), 1 };
+        VkImageBlit blit{};
+        blit.srcSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level - 1, 0, 1 };
+        blit.srcOffsets[1] = size;
+        blit.dstSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, level, 0, 1 };
+        blit.dstOffsets[1] = nextSize;
+
+        TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+            VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, level - 1, 1);
+        vkCmdBlitImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &blit, VK_FILTER_LINEAR);
+        TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+            VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, level - 1, 1);
+        size = nextSize;
+    }
+
+    // The last level (or the only one) is still set up for copying to
     TransitionImage(commandBuffer, image.handle, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
-        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, mipLevels - 1, 1);
     image.layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
     if (mUploadSize >= cMaxUploadSize)
@@ -1490,7 +1559,7 @@ bool VulkanRenderer::SubmitUploads(bool wait)
 
 //*************************************************************************************************
 void VulkanRenderer::TransitionImage(VkCommandBuffer commandBuffer, VkImage image, VkImageLayout oldLayout,
-    VkImageLayout newLayout)
+    VkImageLayout newLayout, uint32_t firstLevel, uint32_t levelCount)
 {
     // DGL keeps synchronization simple: wait for all earlier work before any later work uses the image.
     // A barrier is recorded even if the layout doesn't change, so earlier writes are finished first.
@@ -1504,7 +1573,7 @@ void VulkanRenderer::TransitionImage(VkCommandBuffer commandBuffer, VkImage imag
     barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
     barrier.image = image;
-    barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+    barrier.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, firstLevel, levelCount, 0, 1 };
 
     VkDependencyInfo dependency{ VK_STRUCTURE_TYPE_DEPENDENCY_INFO };
     dependency.imageMemoryBarrierCount = 1;

@@ -218,7 +218,7 @@ void GraphicsSystem::ReleaseVertexShader(const DGL_VertexShader* shader)
 }
 
 //*************************************************************************************************
-DGL_Texture* GraphicsSystem::LoadTexture(const char* pFileName)
+DGL_Texture* GraphicsSystem::LoadTexture(const char* pFileName, bool generateMipmaps)
 {
     if (!mInitialized)
     {
@@ -232,7 +232,7 @@ DGL_Texture* GraphicsSystem::LoadTexture(const char* pFileName)
         return nullptr;
     }
 
-    std::unique_ptr<DGL_Texture> texture = Texture::LoadTextureFile(pFileName);
+    std::unique_ptr<DGL_Texture> texture = Texture::LoadTextureFile(pFileName, generateMipmaps);
     DGL_Texture* texturePtr = texture.get();
     if (texturePtr)
         mTextures.emplace(texturePtr, std::move(texture));
@@ -261,7 +261,7 @@ DGL_Texture* GraphicsSystem::LoadTextureFromMemory(const unsigned char* data, in
         return nullptr;
     }
 
-    std::unique_ptr<DGL_Texture> texture = Texture::CreateTexture(data, width, height);
+    std::unique_ptr<DGL_Texture> texture = Texture::CreateTexture(data, width, height, false);
     DGL_Texture* texturePtr = texture.get();
     if (texturePtr)
         mTextures.emplace(texturePtr, std::move(texture));
@@ -612,6 +612,12 @@ DGL_Vec2 DGL_Camera_ScreenCoordToWorld(const DGL_Vec2& position)
 }
 
 //*************************************************************************************************
+DGL_Vec2 DGL_Camera_WorldToScreenCoord(const DGL_Vec2& position)
+{
+    return gGraphics->Camera.WorldToScreen(position);
+}
+
+//*************************************************************************************************
 DGL_Vec2 DGL_Camera_GetPosition(void)
 {
     return gGraphics->Camera.GetCameraPosition();
@@ -671,6 +677,12 @@ void DGL_Graphics_SetBackgroundColor(const DGL_Color& color)
 void DGL_Graphics_SetTextureSamplerData(DGL_TextureSampleMode sampleMode, DGL_TextureAddressMode addressMode)
 {
     gGraphics->Renderer.SetSamplerState(sampleMode, addressMode);
+}
+
+//*************************************************************************************************
+void DGL_Graphics_SetVsync(bool enabled)
+{
+    gGraphics->Renderer.SetVsync(enabled);
 }
 
 //*************************************************************************************************
@@ -737,9 +749,9 @@ void DGL_Graphics_FreeVertexShader(DGL_VertexShader** shader)
 }
 
 //*************************************************************************************************
-DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName)
+DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName, bool generateMipmaps)
 {
-    return gGraphics->LoadTexture(fileName);
+    return gGraphics->LoadTexture(fileName, generateMipmaps);
 }
 
 //*************************************************************************************************
