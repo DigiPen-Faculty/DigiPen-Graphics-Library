@@ -82,6 +82,9 @@ void DGL_System_Update(void)
 
     // Get the mouse position after the window system has processed the latest mouse movement
     input.UpdateMouse();
+
+    // Get the gamepad state after the window system has found gamepads that were connected or disconnected
+    input.UpdateGamepads();
 }
 
 //*************************************************************************************************

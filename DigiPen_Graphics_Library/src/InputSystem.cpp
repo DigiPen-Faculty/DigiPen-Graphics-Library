@@ -9,6 +9,8 @@
 #include "InputSystem.h"
 #include "Error.h"
 #include "WindowSystem.h"
+#include <algorithm>
+#include <cmath>
 
 namespace DGL
 {
@@ -35,6 +37,14 @@ void ScrollCallback(GLFWwindow*, double, double yOffset)
 {
     gInput->AddMouseScrollDelta(yOffset);
 }
+
+//*************************************************************************************************
+// Converts a distance from 0 to 1 so that it is 0 inside the dead zone, and goes from 0 to 1 outside of it
+float ApplyDeadZone(float distance, float deadZone)
+{
+    return std::clamp((distance - deadZone) / (1.0f - deadZone), 0.0f, 1.0f);
+}
+
 
 }
 
@@ -100,6 +110,76 @@ void InputSystem::UpdateMouse()
 }
 
 //*************************************************************************************************
+void InputSystem::UpdateGamepads()
+{
+    if (!mGamepadsUsed)
+        return;
+
+    // Remove gamepads that were disconnected
+    for (Gamepad& gamepad : mGamepads)
+    {
+        if (gamepad.joystick >= 0 && !glfwJoystickIsGamepad(gamepad.joystick))
+            gamepad.joystick = -1;
+    }
+
+    // Give each new gamepad the first free number
+    for (int joystick = GLFW_JOYSTICK_1; joystick <= GLFW_JOYSTICK_LAST; ++joystick)
+    {
+        // If this joystick isn't valid or if we already have it listed, continue
+        if (!glfwJoystickIsGamepad(joystick) || std::any_of(mGamepads.begin(), mGamepads.end(), 
+            [joystick](const Gamepad& gamepad) { return gamepad.joystick == joystick; }))
+            continue;
+
+        // Look for a gamepad that's not being used
+        auto freeGamepad = std::find_if(mGamepads.begin(), mGamepads.end(), 
+            [](const Gamepad& gamepad) { return gamepad.joystick < 0; });
+        // If we found one, set its joystick value
+        if (freeGamepad != mGamepads.end())
+            freeGamepad->joystick = joystick;
+    }
+
+    // The DGL values are in the same order as the GLFW values
+    static_assert(cGamepadButtonCount == GLFW_GAMEPAD_BUTTON_LAST + 1);
+    static_assert(cGamepadAxisCount == GLFW_GAMEPAD_AXIS_LAST + 1);
+
+    constexpr float cStickDeadZone = 0.2f;
+    constexpr float cTriggerDeadZone = 0.1f;
+
+    for (Gamepad& gamepad : mGamepads)
+    {
+        gamepad.prevButtons = gamepad.buttons;
+        gamepad.buttons.fill(false);
+        gamepad.axes.fill(0.0f);
+
+        // Like the keyboard, gamepads are ignored if the window doesn't have focus
+        GLFWgamepadstate state;
+        if (gamepad.joystick < 0 || !gWinSys->GetWindowHasFocus() ||
+            !glfwGetGamepadState(gamepad.joystick, &state))
+            continue;
+
+        for (int i = 0; i < cGamepadButtonCount; ++i)
+            gamepad.buttons[i] = state.buttons[i] == GLFW_PRESS;
+
+        // Use the distance from the center for the dead zone, so a stick moves smoothly in every direction
+        for (int x : { DGL_GAMEPAD_LEFT_STICK_X, DGL_GAMEPAD_RIGHT_STICK_X })
+        {
+            const int y = x + 1;
+            const float distance = std::hypot(state.axes[x], state.axes[y]);
+            if (distance <= cStickDeadZone)
+                continue;
+            const float scale = ApplyDeadZone(distance, cStickDeadZone) / distance;
+            gamepad.axes[x] = state.axes[x] * scale;
+            // GLFW uses positive values for down
+            gamepad.axes[y] = -state.axes[y] * scale;
+        }
+
+        // GLFW triggers go from -1 to 1
+        for (int trigger : { DGL_GAMEPAD_LEFT_TRIGGER, DGL_GAMEPAD_RIGHT_TRIGGER })
+            gamepad.axes[trigger] = ApplyDeadZone((state.axes[trigger] + 1.0f) / 2.0f, cTriggerDeadZone);
+    }
+}
+
+//*************************************************************************************************
 void InputSystem::Reset()
 {
     mKeyState.fill(false);
@@ -111,6 +191,8 @@ void InputSystem::Reset()
     mMouseWheelDelta = 0;
     mMouseWheelRemainder = 0.0;
     mLastKeyTriggered = 0;
+    mGamepads.fill(Gamepad{});
+    mGamepadsUsed = false;
 }
 
 //*************************************************************************************************
@@ -166,6 +248,68 @@ bool InputSystem::KeyReleased(unsigned char key) const
 unsigned char InputSystem::LastKeyTriggered() const
 {
     return mLastKeyTriggered;
+}
+
+//*************************************************************************************************
+bool InputSystem::GamepadConnected(int gamepad)
+{
+    const Gamepad* found = GetGamepad(gamepad);
+    return found && found->joystick >= 0;
+}
+
+//*************************************************************************************************
+bool InputSystem::GamepadButtonDown(int gamepad, DGL_GamepadButton button)
+{
+    const Gamepad* found = GetGamepad(gamepad, button);
+    return found && found->buttons[button];
+}
+
+//*************************************************************************************************
+bool InputSystem::GamepadButtonTriggered(int gamepad, DGL_GamepadButton button)
+{
+    const Gamepad* found = GetGamepad(gamepad, button);
+    return found && found->buttons[button] && !found->prevButtons[button];
+}
+
+//*************************************************************************************************
+bool InputSystem::GamepadButtonReleased(int gamepad, DGL_GamepadButton button)
+{
+    const Gamepad* found = GetGamepad(gamepad, button);
+    return found && !found->buttons[button] && found->prevButtons[button];
+}
+
+//*************************************************************************************************
+float InputSystem::GetGamepadAxis(int gamepad, DGL_GamepadAxis axis)
+{
+    const Gamepad* found = GetGamepad(gamepad);
+    return found && axis >= 0 && axis < cGamepadAxisCount ? found->axes[axis] : 0.0f;
+}
+
+//*************************************************************************************************
+const InputSystem::Gamepad* InputSystem::GetGamepad(int gamepad)
+{
+    if (gamepad < 0 || gamepad >= cGamepadCount || !gWinSys->GetWindow())
+        return nullptr;
+
+    // Start using gamepads the first time one is needed. Buttons that are already down aren't triggered.
+    if (!mGamepadsUsed)
+    {
+        mGamepadsUsed = true;
+        UpdateGamepads();
+        for (Gamepad& each : mGamepads)
+            each.prevButtons = each.buttons;
+    }
+
+    return &mGamepads[gamepad];
+}
+
+//*************************************************************************************************
+const InputSystem::Gamepad* InputSystem::GetGamepad(int gamepad, DGL_GamepadButton button)
+{
+    if (button < 0 || button >= cGamepadButtonCount)
+        return nullptr;
+
+    return GetGamepad(gamepad);
 }
 
 //*************************************************************************************************
@@ -375,5 +519,36 @@ void DGL_Input_ShowCursor(bool show)
 {
     gWinSys->SetCursorVisible(show);
 }
+
+//*************************************************************************************************
+bool DGL_Input_GamepadConnected(int gamepad)
+{
+    return gInput->GamepadConnected(gamepad);
+}
+
+//*************************************************************************************************
+bool DGL_Input_GamepadButtonDown(int gamepad, DGL_GamepadButton button)
+{
+    return gInput->GamepadButtonDown(gamepad, button);
+}
+
+//*************************************************************************************************
+bool DGL_Input_GamepadButtonTriggered(int gamepad, DGL_GamepadButton button)
+{
+    return gInput->GamepadButtonTriggered(gamepad, button);
+}
+
+//*************************************************************************************************
+bool DGL_Input_GamepadButtonReleased(int gamepad, DGL_GamepadButton button)
+{
+    return gInput->GamepadButtonReleased(gamepad, button);
+}
+
+//*************************************************************************************************
+float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis)
+{
+    return gInput->GetGamepadAxis(gamepad, axis);
+}
+
 
 
