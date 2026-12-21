@@ -28,7 +28,7 @@ public:
     // Sets the max frame rate and resets the controller
     void Initialize(unsigned frameRateMax);
 
-    // Resets the frame counter and the frame rate variables
+    // Resets the frame rate variables
     void Reset();
 
     // Delays to match the max frame rate

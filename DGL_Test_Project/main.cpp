@@ -564,6 +564,8 @@ double MeasureFrames()
 // Checks that frames don't wait for the monitor when vsync is off
 void CheckVsync()
 {
+    // Vsync is off by default
+    DGL_Graphics_SetVsync(true);
     double on = MeasureFrames();
     // This can also be changed in the middle of a frame
     DGL_System_Update();
@@ -811,7 +813,9 @@ void CheckErrors()
 #else
     const DGL_Color white{ 1.0f, 1.0f, 1.0f, 1.0f };
     DGL_Graphics_StartMesh();
-    DGL_Graphics_AddTriangle({ 0, 0 }, white, { 0, 0 }, { 1, 0 }, white, { 0, 0 }, { 0, 1 }, white, { 0, 0 });
+    DGL_Graphics_AddVertex({ 0, 0 }, white, { 0, 0 });
+    DGL_Graphics_AddVertex({ 1, 0 }, white, { 0, 0 });
+    DGL_Graphics_AddVertex({ 0, 1 }, white, { 0, 0 });
     unsigned indices[] = { 0, 1, 3 };
     DGL_Mesh* mesh = DGL_Graphics_EndMeshIndexed(indices, 3);
     Check(!mesh && strstr(DGL_System_GetLastError(), "index 3 is out of range"), "An index that is too large is an error");

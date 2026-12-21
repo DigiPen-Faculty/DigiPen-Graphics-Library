@@ -491,7 +491,7 @@ void GraphicsSystem::AddVertex(const DGL_Vec2& position, const DGL_Color& color,
 {
     if (!mMeshBuilder.IsStarted())
     {
-        gError->SetError("Called DGL_Graphics_AddVertex or DGL_Graphics_AddTriangle without calling DGL_Graphics_StartMesh.");
+        gError->SetError("Called DGL_Graphics_AddVertex without calling DGL_Graphics_StartMesh.");
         return;
     }
 
