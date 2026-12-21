@@ -70,6 +70,9 @@ private:
     // instead of shortening a frame to catch up
     static constexpr int cMaxCatchUpDivisor{ 10 };
 
+    // The frame rate to use while the window is minimized, if the monitor's refresh rate isn't known
+    static constexpr int cDefaultRefreshRate{ 60 };
+
     // Controls sleep margin so it ends up where roughly 1% of sleeps are late
     // and a single very late wake-up can't cause long busy waiting
     static constexpr double cMarginGrowth{ 1.25 };

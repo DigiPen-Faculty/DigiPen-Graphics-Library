@@ -279,6 +279,22 @@ bool WindowSystem::GetWindowHasFocus() const
 }
 
 //*************************************************************************************************
+bool WindowSystem::GetIsMinimized() const
+{
+    return mWindow != nullptr && glfwGetWindowAttrib(mWindow, GLFW_ICONIFIED) == GLFW_TRUE;
+}
+
+//*************************************************************************************************
+int WindowSystem::GetRefreshRate() const
+{
+    if (!mWindow)
+        return 0;
+
+    const GLFWvidmode* mode = glfwGetVideoMode(GetCurrentMonitor(mWindow));
+    return mode ? mode->refreshRate : 0;
+}
+
+//*************************************************************************************************
 DGL_Vec2 WindowSystem::GetMonitorSize() const
 {
     if (!mWindow)

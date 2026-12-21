@@ -750,7 +750,8 @@ void CheckRestart()
     Check(!DGL_System_DoesWindowExist() && !DGL_Input_KeyDown('K'), "Exit closes the window and clears the keys");
 
     DGL_SysInitInfo info;
-    info.maxFrameRate = 60;
+    // No maximum, to check the frame rate while minimized
+    info.maxFrameRate = 0;
     info.windowSize = { (float)cWindowWidth, (float)cWindowHeight };
     info.windowTitle = nullptr;
     info.defaultPixelShader = nullptr;
@@ -780,6 +781,21 @@ void CheckRestart()
     printf("       Frame time with vsync off in the init info, then on: %.2f, %.2f ms\n", vsyncOff, vsyncOn);
 #if defined(_WIN32)
     Check(vsyncOff < vsyncOn * 0.7, "Vsync can be turned off in the init info");
+
+    // Nothing waits for the monitor while minimized, so the frame rate controller must wait instead
+    HWND window = (HWND)DGL_System_GetNativeWindowHandle();
+    ShowWindow(window, SW_MINIMIZE);
+    for (int i = 0; i < 5; ++i)
+        RunFrame();
+    const int count = 30;
+    double start = DGL_System_GetTime();
+    for (int i = 0; i < count; ++i)
+        RunFrame();
+    double minimized = (DGL_System_GetTime() - start) * 1000.0 / count;
+    ShowWindow(window, SW_RESTORE);
+    printf("       Frame time while minimized with no maximum frame rate: %.2f ms\n", minimized);
+    Check(minimized > 2.0, "The frame rate is limited while minimized");
+    Check(WaitForSize(cWindowWidth, cWindowHeight), "Restoring after the minimized frame rate check");
 #endif
     DGL_Graphics_FreeMesh(&bigTriangle);
 }

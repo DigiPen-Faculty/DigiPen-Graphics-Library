@@ -51,8 +51,14 @@ public:
     // Returns true if this window currently has focus
     bool GetWindowHasFocus() const;
 
+    // Returns true if the window is minimized
+    bool GetIsMinimized() const;
+
     // Returns the size of the monitor the window is on
     DGL_Vec2 GetMonitorSize() const;
+
+    // Returns the refresh rate of the monitor the window is on, or 0 if it isn't known
+    int GetRefreshRate() const;
 
     // Returns the size of the drawable area of the window, in pixels
     DGL_Vec2 GetWindowSize() const;

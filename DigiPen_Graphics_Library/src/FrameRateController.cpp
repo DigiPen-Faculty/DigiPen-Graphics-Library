@@ -25,6 +25,9 @@
 #endif
 #endif
 
+// Included after windows.h, since GLFW defines APIENTRY if windows.h hasn't
+#include "WindowSystem.h"
+
 #if defined(_M_IX86) || defined(_M_X64) || defined(__i386__) || defined(__x86_64__)
 #include <immintrin.h>
 #elif defined(_MSC_VER)
@@ -111,18 +114,28 @@ void FrameRateController::StartFrame()
 
     Clock::time_point timeNow;
 
-    if (mFrameRateMax)
+    // Nothing is drawn while the window is minimized, so nothing waits for the monitor and the game would
+    // run as fast as it can. Don't go faster than the monitor's refresh rate instead.
+    Clock::duration frameTimeMin = mFrameTimeMin;
+    if (gWinSys->GetIsMinimized())
+    {
+        const int refreshRate = gWinSys->GetRefreshRate();
+        frameTimeMin = std::max(frameTimeMin, std::chrono::duration_cast<Clock::duration>(
+            std::chrono::duration<double>(1.0 / (refreshRate > 0 ? refreshRate : cDefaultRefreshRate))));
+    }
+
+    if (frameTimeMin > Clock::duration::zero())
     {
         // Schedule this frame from when the previous one should have started, regardless
-        // of when it actually began. Avoids accumulation of small errors 
-        Clock::time_point targetFrameTime = mPrevTargetTime + mFrameTimeMin;
+        // of when it actually began. Avoids accumulation of small errors
+        Clock::time_point targetFrameTime = mPrevTargetTime + frameTimeMin;
 
         // Wait until the target time
         WaitUntil(targetFrameTime);
         timeNow = Clock::now();
 
         // If this frame is very late, restart the schedule
-        if (timeNow - targetFrameTime > mFrameTimeMin / cMaxCatchUpDivisor)
+        if (timeNow - targetFrameTime > frameTimeMin / cMaxCatchUpDivisor)
             targetFrameTime = timeNow;
 
         // Save the target time

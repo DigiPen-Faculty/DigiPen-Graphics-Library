@@ -327,6 +327,8 @@ DGL_API void DGL_System_Reset(void);
 
 // Tells the framerate controller a new frame is beginning, and delays if necessary to match max framerate.
 // This must be called at the beginning of every update loop.
+// While the window is minimized, the frame rate is also limited to the monitor's refresh rate, since nothing
+// is drawn.
 DGL_API void DGL_System_FrameControl(void);
 
 // Updates input and Windows messages. Should be called near the beginning of the update loop.
