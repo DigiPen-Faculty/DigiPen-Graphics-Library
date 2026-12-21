@@ -59,7 +59,8 @@ typedef struct DGL_SysInitInfo
     // When "fullscreen" is true this is ignored and the monitor's resolution is used.
     DGL_Vec2 windowSize{ 1024, 768 };
 
-    // This is used to set the framerate controller's maximum framerate. 
+    // This is used to set the framerate controller's maximum framerate. Use 0 for no maximum.
+    // The framerate can't be higher than the monitor's refresh rate unless vsync is turned off.
     unsigned int maxFrameRate{ 0 };
 
     // Sets the window title text that will be shown on the top bar of a windowed application.
@@ -93,6 +94,11 @@ typedef struct DGL_SysInitInfo
 
     // This is the relative path to the folder where the default shader files are located.
     const char* defaultShaderPath{ "shaders/" };
+
+    // Use true to wait for the monitor to be ready before showing each frame (vertical sync), false to
+    // show frames as soon as they are finished, which can cause tearing. This can be changed later with
+    // DGL_Graphics_SetVsync.
+    bool vsync{ true };
 
 } DGL_SysInitInfo;
 
@@ -273,6 +279,38 @@ typedef enum
     DGL_KEY_APOSTROPHE = 0xDE, // '
 } DGL_KeyCode;
 
+// These values are used with the DGL_Input gamepad functions to specify which button to check.
+// The names match an Xbox controller. Other controllers use the buttons in the same positions.
+typedef enum
+{
+    DGL_GAMEPAD_A,
+    DGL_GAMEPAD_B,
+    DGL_GAMEPAD_X,
+    DGL_GAMEPAD_Y,
+    DGL_GAMEPAD_LEFT_BUMPER,
+    DGL_GAMEPAD_RIGHT_BUMPER,
+    DGL_GAMEPAD_BACK,
+    DGL_GAMEPAD_START,
+    DGL_GAMEPAD_GUIDE,
+    DGL_GAMEPAD_LEFT_STICK, // Pressing down on the stick
+    DGL_GAMEPAD_RIGHT_STICK,
+    DGL_GAMEPAD_DPAD_UP,
+    DGL_GAMEPAD_DPAD_RIGHT,
+    DGL_GAMEPAD_DPAD_DOWN,
+    DGL_GAMEPAD_DPAD_LEFT,
+} DGL_GamepadButton;
+
+// These values are used with DGL_Input_GetGamepadAxis to specify which stick direction or trigger to check.
+typedef enum
+{
+    DGL_GAMEPAD_LEFT_STICK_X,   // -1.0 is left, 1.0 is right
+    DGL_GAMEPAD_LEFT_STICK_Y,   // -1.0 is down, 1.0 is up
+    DGL_GAMEPAD_RIGHT_STICK_X,
+    DGL_GAMEPAD_RIGHT_STICK_Y,
+    DGL_GAMEPAD_LEFT_TRIGGER,   // 0.0 is not pressed, 1.0 is fully pressed
+    DGL_GAMEPAD_RIGHT_TRIGGER,
+} DGL_GamepadAxis;
+
 
 //*************************************************************************************************
 // System functions
@@ -329,6 +367,9 @@ DGL_API const char* DGL_System_GetLastError(void);
 // Takes a position in screen coordinates and returns the equivalent in world coordinates.
 DGL_API DGL_Vec2 DGL_Camera_ScreenCoordToWorld(const DGL_Vec2& position);
 
+// Takes a position in world coordinates and returns the equivalent in screen coordinates.
+DGL_API DGL_Vec2 DGL_Camera_WorldToScreenCoord(const DGL_Vec2& position);
+
 // Returns the current X and Y position of the camera, in world coordinates.
 DGL_API DGL_Vec2 DGL_Camera_GetPosition(void);
 
@@ -358,6 +399,10 @@ DGL_API void DGL_Camera_SetRotation(float radians);
 
 // Sets the background color of the window. The alpha value of the color parameter will be ignored.
 DGL_API void DGL_Graphics_SetBackgroundColor(const DGL_Color& color);
+
+// Pass in true to wait for the monitor to be ready before showing each frame (vertical sync), or false to
+// show frames as soon as they are finished, which can cause tearing. Some systems always wait.
+DGL_API void DGL_Graphics_SetVsync(bool enabled);
 
 // Sets the texture sampling mode and address mode to use for all textures drawn after this call.
 DGL_API void DGL_Graphics_SetTextureSamplerData(DGL_TextureSampleMode sampleMode, 
@@ -404,8 +449,10 @@ DGL_API void DGL_Graphics_FreeVertexShader(DGL_VertexShader** shader);
 
 // Loads a texture with the provided name and path into memory.
 // File names with characters other than English letters must be in UTF-8.
+// Set generateMipmaps to true for textures that are drawn much smaller than their real size. They will look
+// smoother, but use a third more memory. It should usually be false for pixel art.
 // Returns a pointer to the new texture instance.
-DGL_API DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName);
+DGL_API DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName, bool generateMipmaps = false);
 
 // Loads a texture from the provided array of colors.
 // Color data should include four char values for every pixel (R G B A).
@@ -544,6 +591,26 @@ DGL_API unsigned char DGL_Input_LastKeyTriggered(void);
 
 // Pass in false to hide the mouse cursor and true to display it.
 DGL_API void DGL_Input_ShowCursor(bool show);
+
+// Returns true if the specified gamepad is connected. Up to four gamepads can be used, numbered 0 to 3.
+// A gamepad keeps its number until it is disconnected.
+// The first call to any gamepad function looks for gamepads, which can take a fraction of a second. If that
+// is noticeable, call this once while the game is loading.
+// The other gamepad functions return false or 0 if the gamepad isn't connected or the window doesn't have focus.
+DGL_API bool DGL_Input_GamepadConnected(int gamepad);
+
+// Returns true if the specified gamepad button is currently down, and false if it is not.
+DGL_API bool DGL_Input_GamepadButtonDown(int gamepad, DGL_GamepadButton button);
+
+// Returns true if the specified gamepad button is currently down but was not down last frame.
+DGL_API bool DGL_Input_GamepadButtonTriggered(int gamepad, DGL_GamepadButton button);
+
+// Returns true if the specified gamepad button is currently not down but was down last frame.
+DGL_API bool DGL_Input_GamepadButtonReleased(int gamepad, DGL_GamepadButton button);
+
+// Returns the position of the specified gamepad stick or trigger. See the DGL_GamepadAxis values for the range.
+// This is 0 when the stick is close to its center, because sticks don't return to exactly the same position.
+DGL_API float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis);
 
 
 //*************************************************************************************************

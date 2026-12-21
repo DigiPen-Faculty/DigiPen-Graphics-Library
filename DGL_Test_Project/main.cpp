@@ -486,6 +486,160 @@ void CheckLoading()
 }
 
 //*************************************************************************************************
+// Checks that mipmaps are only used when they are asked for
+void CheckMipmaps()
+{
+    const DGL_Color white{ 1.0f, 1.0f, 1.0f, 1.0f };
+    const char* fileName = "dgl_test_mipmaps.ppm";
+
+    // Red and green stripes, 8 pixels wide. When drawn at 1/16 size without mipmaps, only pixels from
+    // the middle of the red stripes are used.
+    const int size = 256;
+    char header[32];
+    int headerSize = snprintf(header, sizeof(header), "P6 %d %d 255\n", size, size);
+    std::vector<unsigned char> image(header, header + headerSize);
+    for (int i = 0; i < size * size; ++i)
+    {
+        bool isRed = i % 16 >= 4 && i % 16 < 12;
+        image.push_back(isRed ? 255 : 0);
+        image.push_back(isRed ? 0 : 255);
+        image.push_back(0);
+    }
+
+    FILE* file = nullptr;
+#if defined(_WIN32)
+    fopen_s(&file, fileName, "wb");
+#else
+    file = fopen(fileName, "wb");
+#endif
+    if (!file)
+    {
+        Check(false, "The mipmap file for testing was created");
+        return;
+    }
+    fwrite(image.data(), 1, image.size(), file);
+    fclose(file);
+
+    DGL_Texture* normal = DGL_Graphics_LoadTexture(fileName);
+    DGL_Texture* mipmapped = DGL_Graphics_LoadTexture(fileName, true);
+    remove(fileName);
+    Check(normal && mipmapped, "A texture loads with and without mipmaps");
+
+    ShowFrames([&]()
+        {
+            DGL_Graphics_SetTexture(normal);
+            DrawSquare(gScene.whiteSquare, { -100.0f, 0.0f }, 16.0f, white);
+            DGL_Graphics_SetTexture(mipmapped);
+            DrawSquare(gScene.whiteSquare, { 100.0f, 0.0f }, 16.0f, white);
+            DrawSquare(gScene.whiteSquare, { 200.0f, 200.0f }, 256.0f, white);
+        });
+    CheckPixel({ -100.0f, 0.0f }, { 1.0f, 0.0f, 0.0f, 1.0f }, "A small texture without mipmaps skips pixels");
+    CheckPixel({ 100.0f, 0.0f }, { 0.5f, 0.5f, 0.0f, 1.0f }, "A small texture with mipmaps averages the pixels");
+    // The left edge of the texture is at x = 72, so this is in the middle of the first red stripe
+    CheckPixel({ 80.0f, 200.0f }, { 1.0f, 0.0f, 0.0f, 1.0f }, "A full size texture with mipmaps stays sharp");
+
+    DGL_Graphics_FreeTexture(&normal);
+    DGL_Graphics_FreeTexture(&mipmapped);
+}
+
+//*************************************************************************************************
+// Returns the average time to draw a frame without the frame rate controller, in milliseconds
+double MeasureFrames()
+{
+    double start = 0.0;
+    const int warmUp = 10, count = 60;
+    for (int i = 0; i < warmUp + count; ++i)
+    {
+        if (i == warmUp)
+            start = DGL_System_GetTime();
+        DGL_System_Update();
+        DGL_Graphics_StartDrawing();
+        DGL_Graphics_FinishDrawing();
+    }
+    return (DGL_System_GetTime() - start) * 1000.0 / count;
+}
+
+//*************************************************************************************************
+// Checks that frames don't wait for the monitor when vsync is off
+void CheckVsync()
+{
+    double on = MeasureFrames();
+    // This can also be changed in the middle of a frame
+    DGL_System_Update();
+    DGL_Graphics_StartDrawing();
+    DGL_Graphics_SetVsync(false);
+    DGL_Graphics_FinishDrawing();
+    double off = MeasureFrames();
+    DGL_Graphics_SetVsync(true);
+    double onAgain = MeasureFrames();
+    printf("       Frame time with vsync on, off, and on again: %.2f, %.2f, %.2f ms\n", on, off, onAgain);
+#if defined(_WIN32)
+    Check(off < on * 0.7 && off < onAgain * 0.7, "Frames are faster with vsync off");
+#endif
+}
+
+//*************************************************************************************************
+// Checks world to screen conversion with a camera that is moved, zoomed, and rotated
+void CheckWorldToScreen()
+{
+    DGL_Vec2 center = DGL_Camera_WorldToScreenCoord({ 0.0f, 0.0f });
+    DGL_Vec2 upRight = DGL_Camera_WorldToScreenCoord({ 100.0f, 50.0f });
+    Check(Near(center.x, cWindowWidth / 2.0f) && Near(center.y, cWindowHeight / 2.0f) &&
+        Near(upRight.x, cWindowWidth / 2.0f + 100.0f) && Near(upRight.y, cWindowHeight / 2.0f - 50.0f),
+        "World-to-screen uses the window size, with up as a smaller Y");
+
+    DGL_Camera_SetPosition({ 70.0f, -40.0f });
+    DGL_Camera_SetZoom(1.5f);
+    DGL_Camera_SetRotation(0.6f);
+    const DGL_Vec2 world{ 200.0f, 90.0f };
+    DGL_Vec2 screen = DGL_Camera_WorldToScreenCoord(world);
+    DGL_Vec2 back = DGL_Camera_ScreenCoordToWorld(screen);
+    Check(Near(back.x, world.x, 0.05f) && Near(back.y, world.y, 0.05f), "World-to-screen is the opposite of screen-to-world");
+
+    // It must also match where things are really drawn
+    const DGL_Color green{ 0.0f, 1.0f, 0.0f, 1.0f };
+    ShowFrames([&]()
+        {
+            DGL_Graphics_SetTexture(gScene.whiteTexture);
+            DrawSquare(gScene.whiteSquare, world, 12.0f, green);
+        });
+    CheckPixel({ screen.x - cWindowWidth / 2.0f, cWindowHeight / 2.0f - screen.y }, green,
+        "World-to-screen matches where a mesh is drawn");
+
+    DGL_Camera_SetPosition({ 0.0f, 0.0f });
+    DGL_Camera_SetZoom(1.0f);
+    DGL_Camera_SetRotation(0.0f);
+}
+
+//*************************************************************************************************
+// Checks the gamepad functions, which must be safe to use with any number and no gamepad
+void CheckGamepad()
+{
+    double start = DGL_System_GetTime();
+    bool connected = DGL_Input_GamepadConnected(0);
+    printf("       Looking for gamepads took %.1f ms. Gamepad 0 is %sconnected.\n",
+        (DGL_System_GetTime() - start) * 1000.0, connected ? "" : "not ");
+    RunFrame();
+
+    bool anyData = false;
+    for (int gamepad : { -1, 0, 1, 2, 3, 4 })
+    {
+        if (DGL_Input_GamepadConnected(gamepad))
+            continue;
+        for (int button = DGL_GAMEPAD_A; button <= DGL_GAMEPAD_DPAD_LEFT; ++button)
+        {
+            anyData = anyData || DGL_Input_GamepadButtonDown(gamepad, (DGL_GamepadButton)button) ||
+                DGL_Input_GamepadButtonTriggered(gamepad, (DGL_GamepadButton)button) ||
+                DGL_Input_GamepadButtonReleased(gamepad, (DGL_GamepadButton)button);
+        }
+        for (int axis = DGL_GAMEPAD_LEFT_STICK_X; axis <= DGL_GAMEPAD_RIGHT_TRIGGER; ++axis)
+            anyData = anyData || DGL_Input_GetGamepadAxis(gamepad, (DGL_GamepadAxis)axis) != 0.0f;
+    }
+    Check(!DGL_Input_GamepadConnected(-1) && !DGL_Input_GamepadConnected(4) && !anyData,
+        "Gamepads that aren't connected have no input");
+}
+
+//*************************************************************************************************
 // Checks that a texture file name can have characters other than English letters
 void CheckTextureFileName()
 {
@@ -602,6 +756,7 @@ void CheckRestart()
     info.defaultPixelShader = nullptr;
     info.defaultVertexShader = nullptr;
     info.defaultShaderPath = "shaders";
+    info.vsync = false;
     bool started = DGL_System_Init(info);
     Check(started, "Init works again after Exit, with NULL names and no slash after the shader folder");
     if (!started || !TestScene_Create(gScene))
@@ -618,6 +773,14 @@ void CheckRestart()
     DGL_Graphics_SetTexture(gScene.whiteTexture);
     ShowFrames([&]() { DGL_Graphics_DrawMesh(bigTriangle, DGL_DM_TRIANGLELIST); });
     CheckPixel({ 0.0f, 0.0f }, white, "Drawing settings go back to their defaults after Exit");
+
+    double vsyncOff = MeasureFrames();
+    DGL_Graphics_SetVsync(true);
+    double vsyncOn = MeasureFrames();
+    printf("       Frame time with vsync off in the init info, then on: %.2f, %.2f ms\n", vsyncOff, vsyncOn);
+#if defined(_WIN32)
+    Check(vsyncOff < vsyncOn * 0.7, "Vsync can be turned off in the init info");
+#endif
     DGL_Graphics_FreeMesh(&bigTriangle);
 }
 
@@ -655,7 +818,11 @@ void RunSelfTest()
     CheckFirstFrame("The window is shown after the first frame is drawn");
     CheckDrawing();
     CheckLoading();
+    CheckMipmaps();
     CheckTextureFileName();
+    CheckWorldToScreen();
+    CheckVsync();
+    CheckGamepad();
 
 #if defined(_WIN32)
     HWND window = (HWND)DGL_System_GetNativeWindowHandle();
@@ -750,6 +917,7 @@ void RunSelfTest()
     DGL_Vec2 mousePos = DGL_Input_GetMousePosition();
     Check(Near(mousePos.x, (float)cursor.x, 1.0f) && Near(mousePos.y, (float)cursor.y, 1.0f),
         "Mouse position matches the cursor position relative to the window");
+
 #else
     printf("       Skipping keyboard and mouse checks (simulated input is only set up on Windows)\n");
 #endif
@@ -873,6 +1041,7 @@ void RunInteractive()
         "  Q / E               rotate the camera\n"
         "  F11                 toggle fullscreen\n"
         "  C                   toggle cursor visibility\n"
+        "  Gamepad             left stick moves the yellow square, buttons and triggers are printed\n"
         "  R                   toggle resizable\n"
         "  B                   toggle window borders\n"
         "  1 / 2               set window size to 800x600 / 1024x768\n"
@@ -880,6 +1049,8 @@ void RunInteractive()
 
     DGL_Vec2 playerPos{ 0.0f, 80.0f };
     bool cursorVisible = true, resizable = true, decorated = true;
+    bool gamepadConnected[4] = {};
+    float lastTriggers[4][2] = {};
     DGL_Vec2 lastSize = DGL_Window_GetSize();
 
     while (DGL_System_DoesWindowExist())
@@ -892,6 +1063,28 @@ void RunInteractive()
         if (DGL_Input_KeyDown(DGL_KEY_RIGHT) || DGL_Input_KeyDown('D')) playerPos.x += speed;
         if (DGL_Input_KeyDown(DGL_KEY_UP) || DGL_Input_KeyDown('W')) playerPos.y += speed;
         if (DGL_Input_KeyDown(DGL_KEY_DOWN) || DGL_Input_KeyDown('S')) playerPos.y -= speed;
+
+        for (int i = 0; i < 4; ++i)
+        {
+            if (DGL_Input_GamepadConnected(i) != gamepadConnected[i])
+            {
+                gamepadConnected[i] = !gamepadConnected[i];
+                printf("Gamepad %d %s\n", i, gamepadConnected[i] ? "connected" : "disconnected");
+            }
+            playerPos.x += speed * DGL_Input_GetGamepadAxis(i, DGL_GAMEPAD_LEFT_STICK_X);
+            playerPos.y += speed * DGL_Input_GetGamepadAxis(i, DGL_GAMEPAD_LEFT_STICK_Y);
+            for (int button = DGL_GAMEPAD_A; button <= DGL_GAMEPAD_DPAD_LEFT; ++button)
+            {
+                if (DGL_Input_GamepadButtonTriggered(i, (DGL_GamepadButton)button))
+                    printf("Gamepad %d button %d triggered\n", i, button);
+            }
+            for (int t = 0; t < 2; ++t)
+            {
+                float value = DGL_Input_GetGamepadAxis(i, (DGL_GamepadAxis)(DGL_GAMEPAD_LEFT_TRIGGER + t));
+                if (!Near(value, lastTriggers[i][t], 0.1f))
+                    printf("Gamepad %d %s trigger: %.2f\n", i, t ? "right" : "left", lastTriggers[i][t] = value);
+            }
+        }
 
         if (int scroll = DGL_Input_GetMouseScrollDelta())
             DGL_Camera_SetZoom(DGL_Camera_GetZoom() * (scroll > 0 ? 0.9f : 1.1f));
