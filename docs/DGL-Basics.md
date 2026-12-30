@@ -114,6 +114,18 @@ DGL_Graphics_SetBackgroundColor({ 0.05f, 0.1f, 0.08f, 1.0f });
 
 ---
 
+## Loading a Texture
+
+To load a texture, you call [DGL_Graphics_LoadTexture](Graphics/#dgl_graphics_loadtexture) and pass in the path to the file you want to load.
+
+> For every texture that you load, make sure that you call [DGL_Graphics_FreeTexture](Graphics/#dgl_graphics_freetexture) at some point before your program closes.
+
+```C++
+DGL_Texture* ballTexture = DGL_Graphics_LoadTexture("./Assets/ball.png");
+```
+
+---
+
 ## Creating a Mesh
 
 To draw a texture, we first need to create a mesh. Remember that a single mesh can be used for multiple textures. Usually you will want to create one mesh that is one unit high and wide, then scale the mesh to the size of the object when it is drawn.
@@ -182,9 +194,9 @@ If you don't want to add the same vertex more than once, you can use [DGL_Graphi
 
 ---
 
-## Drawing a Mesh Without a Texture
+## Drawing a Mesh
 
-The default shaders always use a texture, and multiply its color with the color of the mesh. To draw a mesh with only its own colors, use a texture that is plain white. You can create one with a single pixel by calling [DGL_Graphics_LoadTextureFromMemory](Graphics/#dgl_graphics_loadtexturefrommemory). This only needs to be done once, and it can be used for every mesh that doesn't need its own texture.
+To draw a mesh with only its own colors, use a texture that is plain white. You can create one with a single pixel by calling [DGL_Graphics_LoadTextureFromMemory](Graphics/#dgl_graphics_loadtexturefrommemory). This only needs to be done once, and it can be used for every mesh that doesn't need its own texture.
 
 ```C++
 const unsigned char white[4] = { 255, 255, 255, 255 };
@@ -193,10 +205,10 @@ DGL_Texture* whiteTexture = DGL_Graphics_LoadTextureFromMemory(white, 1, 1);
 
 > Like any other texture, this must be released with [DGL_Graphics_FreeTexture](Graphics/#dgl_graphics_freetexture) before your program closes.
 
-Before drawing the mesh, tell DGL to use this texture by calling [DGL_Graphics_SetTexture](Graphics/#dgl_graphics_settexture). If no texture has been set, nothing will be drawn.
+Tell DGL which texture to use when drawing the mesh by calling [DGL_Graphics_SetTexture](Graphics/#dgl_graphics_settexture) and passing in the pointer to the loaded texture.
 
 ```C++
-DGL_Graphics_SetTexture(whiteTexture);
+DGL_Graphics_SetTexture(ballTexture);
 ```
 
 You also need to set the transform data (the object's position, scale, and rotation). You can do this by calling [DGL_Graphics_SetCB_TransformData](Graphics/#dgl_graphics_setcb_transformdata) and passing in variables containing the data, or, if you want to create the transformation matrix yourself, you can call [DGL_Graphics_SetCB_TransformMatrix](Graphics/#dgl_graphics_setcb_transformmatrix).
@@ -218,46 +230,6 @@ DGL_Graphics_DrawMesh(mesh, DGL_DM_TRIANGLELIST);
 ```
 
 To change the color of the whole mesh when it is drawn, use [DGL_Graphics_SetCB_TintColor](Graphics/#dgl_graphics_setcb_tintcolor).
-
----
-
-## Loading a Texture
-
-To load a texture, you call [DGL_Graphics_LoadTexture](Graphics/#dgl_graphics_loadtexture) and pass in the path to the file you want to load.
-
-> For every texture that you load, make sure that you call [DGL_Graphics_FreeTexture](Graphics/#dgl_graphics_freetexture) at some point before your program closes.
-
-```C++
-DGL_Texture* ballTexture = DGL_Graphics_LoadTexture("./Assets/ball.png");
-```
-
----
-
-## Drawing a Texture
-
-Drawing a mesh with a texture works the same way, using your loaded texture instead of the white one. The transform data is also set in the same way.
-
-```C++
-// Display the texture at the world coordinates (100, -230)
-DGL_Vec2 position = { 100.0f, -230.0f };
-// Scale the mesh and texture to be 80px by 80px (assuming a 1x1 mesh)
-DGL_Vec2 scale = { 80.0f, 80.0f };
-
-// Set the transform data with the position and scale variables and a rotation of 45 degrees
-DGL_Graphics_SetCB_TransformData(position, scale, 3.14159265f / 4.0f);
-```
-
-Then tell DGL which texture to use by calling [DGL_Graphics_SetTexture](Graphics/#dgl_graphics_settexture) and passing in the pointer to the loaded texture.
-
-```C++
-DGL_Graphics_SetTexture(ballTexture);
-```
-
-Now that everything is set, you can draw the mesh.
-
-```C++
-DGL_Graphics_DrawMesh(mesh, DGL_DM_TRIANGLELIST);
-```
 
 ---
 
