@@ -178,6 +178,9 @@ bool WindowSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
     if (!mWindow)
         return false;
 
+    if (monitor)
+        AllowWindowsInFront();
+
     // Set the icon if one was provided
     if (sysInitInfo.windowIconFile)
         SetWindowIcon(sysInitInfo.windowIconFile);
@@ -386,6 +389,17 @@ void WindowSystem::RestoreIfNeeded() const
 {
     if (glfwGetWindowAttrib(mWindow, GLFW_ICONIFIED) || glfwGetWindowAttrib(mWindow, GLFW_MAXIMIZED))
         glfwRestoreWindow(mWindow);
+}
+
+//*************************************************************************************************
+void WindowSystem::AllowWindowsInFront() const
+{
+#ifdef _WIN32
+    // This has to be done ahead of time instead of when focus is lost, because a program that is
+    // stopped at a breakpoint can't respond to anything
+    SetWindowPos(glfwGetWin32Window(mWindow), HWND_NOTOPMOST, 0, 0, 0, 0,
+        SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+#endif
 }
 
 //*************************************************************************************************

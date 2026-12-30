@@ -101,6 +101,11 @@ private:
     // Returns the window to its normal size if it is minimized or maximized
     void RestoreIfNeeded() const;
 
+    // GLFW keeps fullscreen windows on top of all other windows. This turns that off, so that other
+    // programs (such as a debugger) can be used in front of the window. Call it after each time the
+    // window is made fullscreen.
+    void AllowWindowsInFront() const;
+
     // Sets the GLFW callback functions for the window
     void SetCallbacks() const;
 
