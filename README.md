@@ -41,7 +41,7 @@ If both are installed, DGL uses KosmicKrisp when it is available. To choose a di
 - The keyboard and mouse checks in the self-test only run on Windows.
 - `createConsole` has no effect outside Windows. Output goes to the terminal the program was started from.
 - macOS and Wayland (Linux) don't support window icons, and Wayland doesn't let programs set the window position. These calls are ignored there.
-- On high resolution displays, macOS (Retina) and Wayland make the window larger and draw it with more pixels. Window sizes, mouse positions, and world coordinates aren't affected, but lines look thinner because they are always one pixel wide. Windows doesn't make the window larger, so it looks smaller when the display scale is above 100%.
+- On high resolution displays, Windows (with a display scale above 100%), macOS (Retina), and Wayland make the window larger and draw it with more pixels. Window sizes, mouse positions, and world coordinates aren't affected, but lines look thinner because they are always one pixel wide. X11 (Linux) doesn't make the window larger, so it looks smaller on these displays.
 - `DGL_System_GetNativeWindowHandle()` returns NULL outside Windows.
 
 Documentation can be found on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) or in the [docs folder](./docs/).

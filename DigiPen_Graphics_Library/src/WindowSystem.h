@@ -54,7 +54,7 @@ public:
     // Returns true if the window is minimized
     bool GetIsMinimized() const;
 
-    // Returns the size of the monitor the window is on
+    // Returns the size of the monitor the window is on, in the same units as the window size
     DGL_Vec2 GetMonitorSize() const;
 
     // Returns the refresh rate of the monitor the window is on, or 0 if it isn't known
@@ -71,7 +71,8 @@ public:
     // same units as the window size
     DGL_Vec2 GetCursorPosition() const;
 
-    // Sets the window size and the position of the top left corner
+    // Sets the window size and the position of the top left corner. The position is measured from the top
+    // left corner of the primary monitor, using the display scale of that monitor.
     void SetWindowSizeAndPosition(int windowWidth, int windowHeight, int windowLeftPos, 
         int windowTopPos) const;
 
@@ -103,6 +104,9 @@ private:
     // Shows the window if it hasn't been shown yet
     void Show();
 
+    // Sets the window size in units and the position of the top left corner in pixels
+    void SetSizeAndPixelPosition(int windowWidth, int windowHeight, int pixelLeft, int pixelTop) const;
+
     // Returns the window to its normal size if it is minimized or maximized
     void RestoreIfNeeded() const;
 
@@ -118,11 +122,13 @@ private:
     GLFWwindow* mWindow{ nullptr };
     // Whether GLFW has been initialized
     bool mGlfwInitialized{ false };
-    // The position and size of the window before it was made fullscreen
+    // The position and size of the window before it was made fullscreen, in the units GLFW uses (pixels
+    // on Windows), and the display scale it had
     int mWindowedLeft{ 0 };
     int mWindowedTop{ 0 };
     int mWindowedWidth{ 0 };
     int mWindowedHeight{ 0 };
+    float mWindowedScale{ 1.0f };
 
     // Whether the window has been shown (it starts out hidden)
     bool mShown{ false };

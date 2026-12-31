@@ -80,6 +80,37 @@ bool SizeIs(DGL_Vec2 size, int width, int height)
     return Near(size.x, (float)width) && Near(size.y, (float)height);
 }
 
+#if defined(_WIN32)
+//*************************************************************************************************
+// Returns the number of pixels in each DGL unit for the monitor the window is on (1.5 for a display
+// scale of 150%)
+float GetDisplayScale()
+{
+    return GetDpiForWindow((HWND)DGL_System_GetNativeWindowHandle()) / 96.0f;
+}
+
+//*************************************************************************************************
+// Returns true if the top left corner of the drawable area is at the position, which is in DGL units
+// (these use the scale of the primary monitor)
+bool PositionIs(HWND window, int left, int top)
+{
+    float scale = GetDpiForSystem() / 96.0f;
+    POINT origin{ 0, 0 };
+    ClientToScreen(window, &origin);
+    return origin.x == lroundf(left * scale) && origin.y == lroundf(top * scale);
+}
+
+//*************************************************************************************************
+// Returns true if the drawable area has the right number of pixels for the size, which is in DGL units
+bool PixelSizeIs(HWND window, int width, int height)
+{
+    float scale = GetDisplayScale();
+    RECT clientRect;
+    GetClientRect(window, &clientRect);
+    return clientRect.right == lroundf(width * scale) && clientRect.bottom == lroundf(height * scale);
+}
+#endif
+
 //*************************************************************************************************
 // Runs frames until the window reaches the expected size (window changes can take a few frames)
 bool WaitForSize(int width, int height)
@@ -180,9 +211,15 @@ void CheckPixel(const DGL_Vec2& position, const DGL_Color& expected, const char*
     HWND window = (HWND)DGL_System_GetNativeWindowHandle();
     const UINT cClientWithGpuContent = 3; // PW_CLIENTONLY | PW_RENDERFULLCONTENT
 
+    RECT clientRect;
+    GetClientRect(window, &clientRect);
+    float scale = GetDisplayScale();
+    int pixelX = (int)((position.x + cWindowWidth / 2.0f) * scale);
+    int pixelY = (int)((cWindowHeight / 2.0f - position.y) * scale);
+
     HDC windowDC = GetDC(window);
     HDC memoryDC = CreateCompatibleDC(windowDC);
-    HBITMAP bitmap = CreateCompatibleBitmap(windowDC, cWindowWidth, cWindowHeight);
+    HBITMAP bitmap = CreateCompatibleBitmap(windowDC, clientRect.right, clientRect.bottom);
     HGDIOBJ oldBitmap = SelectObject(memoryDC, bitmap);
 
     // Windows can take a moment to show the latest frame, so try again for a while if it doesn't match
@@ -193,7 +230,7 @@ void CheckPixel(const DGL_Vec2& position, const DGL_Color& expected, const char*
         if (i > 0)
             Sleep(20);
         PrintWindow(window, memoryDC, cClientWithGpuContent);
-        color = GetPixel(memoryDC, (int)(position.x + cWindowWidth / 2.0f), (int)(cWindowHeight / 2.0f - position.y));
+        color = GetPixel(memoryDC, pixelX, pixelY);
         matches = Near(GetRValue(color), expected.r * 255.0f, 3.0f) &&
             Near(GetGValue(color), expected.g * 255.0f, 3.0f) && Near(GetBValue(color), expected.b * 255.0f, 3.0f);
     }
@@ -895,14 +932,21 @@ void RunSelfTest()
     Check(SizeIs(DGL_Window_GetSize(), cWindowWidth, cWindowHeight), "Window drawable size matches the requested size");
 
 #if defined(_WIN32)
-    RECT clientRect;
-    GetClientRect(window, &clientRect);
-    Check(clientRect.right == cWindowWidth && clientRect.bottom == cWindowHeight,
-        "Win32 client rect matches the requested size");
+    printf("       Display scale: %.0f%%\n", GetDisplayScale() * 100.0f);
+    Check(PixelSizeIs(window, cWindowWidth, cWindowHeight),
+        "Win32 client rect matches the requested size and display scale");
 #endif
 
     DGL_Vec2 monitor = DGL_Window_GetMonitorSize();
     Check(monitor.x > 0 && monitor.y > 0, "Monitor size is reported");
+#if defined(_WIN32)
+    MONITORINFO monitorInfo{ sizeof(monitorInfo) };
+    GetMonitorInfoA(MonitorFromWindow(window, MONITOR_DEFAULTTONEAREST), &monitorInfo);
+    const RECT& monitorRect = monitorInfo.rcMonitor;
+    Check(Near(monitor.x * GetDisplayScale(), (float)(monitorRect.right - monitorRect.left), 1.0f) &&
+        Near(monitor.y * GetDisplayScale(), (float)(monitorRect.bottom - monitorRect.top), 1.0f),
+        "Monitor size matches its resolution and display scale");
+#endif
 
     // Camera: screen (0,0) is the top left corner of the world
     DGL_Vec2 topLeft = DGL_Camera_ScreenCoordToWorld({ 0.0f, 0.0f });
@@ -981,7 +1025,8 @@ void RunSelfTest()
     GetCursorPos(&cursor);
     ScreenToClient(window, &cursor);
     DGL_Vec2 mousePos = DGL_Input_GetMousePosition();
-    Check(Near(mousePos.x, (float)cursor.x, 1.0f) && Near(mousePos.y, (float)cursor.y, 1.0f),
+    float scale = GetDisplayScale();
+    Check(Near(mousePos.x, cursor.x / scale, 1.0f) && Near(mousePos.y, cursor.y / scale, 1.0f),
         "Mouse position matches the cursor position relative to the window");
 
 #else
@@ -997,6 +1042,20 @@ void RunSelfTest()
     // Window size and position
     DGL_Window_SetSize(800, 600);
     Check(WaitForSize(800, 600), "SetSize changes the drawable size");
+#if defined(_WIN32)
+    Check(PixelSizeIs(window, 800, 600), "SetSize uses the display scale");
+
+    // Sizes that aren't a whole number of pixels must still be reported as the size that was set
+    bool sizesMatch = true;
+    for (int i = 1; i <= 8; ++i)
+    {
+        DGL_Window_SetSize(800 + i, 600 + i);
+        sizesMatch = sizesMatch && WaitForSize(800 + i, 600 + i) && PixelSizeIs(window, 800 + i, 600 + i);
+    }
+    Check(sizesMatch, "Odd sizes are reported as the size that was set");
+    DGL_Window_SetSize(800, 600);
+    WaitForSize(800, 600);
+#endif
     DGL_Vec2 center = DGL_Camera_ScreenCoordToWorld({ 400.0f, 300.0f });
     topLeft = DGL_Camera_ScreenCoordToWorld({ 0.0f, 0.0f });
     Check(Near(center.x, 0.0f) && Near(center.y, 0.0f) && Near(topLeft.x, -400.0f) && Near(topLeft.y, 300.0f),
@@ -1005,9 +1064,7 @@ void RunSelfTest()
     DGL_Window_SetSizeAndPosition(640, 480, 120, 140);
     Check(WaitForSize(640, 480), "SetSizeAndPosition changes the drawable size");
 #if defined(_WIN32)
-    POINT origin{ 0, 0 };
-    ClientToScreen(window, &origin);
-    Check(origin.x == 120 && origin.y == 140, "SetSizeAndPosition moves the drawable area to the position");
+    Check(PositionIs(window, 120, 140), "SetSizeAndPosition moves the drawable area to the position");
 #endif
 
     // Resizable and decorated
@@ -1045,9 +1102,8 @@ void RunSelfTest()
     Check(!DGL_Window_IsFullscreen(), "SetFullscreen(false) returns to a normal window");
     Check(WaitForSize(640, 480), "Returning from fullscreen restores the previous size");
 #if defined(_WIN32)
-    origin = { 0, 0 };
-    ClientToScreen(window, &origin);
-    Check(origin.x == 120 && origin.y == 140, "Returning from fullscreen restores the previous position");
+    Check(PixelSizeIs(window, 640, 480), "Returning from fullscreen restores the exact number of pixels");
+    Check(PositionIs(window, 120, 140), "Returning from fullscreen restores the previous position");
 
     // Minimize and restore (drawing while minimized must not cause errors)
     ShowWindow(window, SW_MINIMIZE);
@@ -1061,9 +1117,7 @@ void RunSelfTest()
     RunFrame();
     DGL_Window_SetSize(700, 500);
     Check(WaitForSize(700, 500), "SetSize works while the window is minimized");
-    origin = { 0, 0 };
-    ClientToScreen(window, &origin);
-    Check(origin.x == 120 && origin.y == 140, "SetSize keeps the position of a minimized window");
+    Check(PositionIs(window, 120, 140), "SetSize keeps the position of a minimized window");
     ShowWindow(window, SW_MINIMIZE);
     RunFrame();
     DGL_Window_SetFullscreen(true);

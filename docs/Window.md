@@ -18,6 +18,8 @@ This file includes all the functions in the Window section.
 
 Returns the width and height of the monitor that the window is on. If the window is on more than one monitor, this is the one that contains the largest part of the window.
 
+This uses the same units as [DGL_Window_SetSize](#dgl_window_setsize), so it is smaller than the monitor's resolution when the display scale is above 100%. For example, on Windows a 3840 by 2160 monitor with a scale of 150% will return (2560, 1440).
+
 ## Function
 
 ```C++
@@ -49,7 +51,7 @@ DGL_Window_SetSizeAndPosition((int)monitorSize.x / 2, (int)monitorSize.y / 2, 10
 
 Returns the size of the client area of the window (not including title bar or borders). On Windows, this will be (0, 0) while the window is minimized.
 
-This uses the same units as [DGL_Window_SetSize](#dgl_window_setsize). On high resolution displays on macOS (Retina) and on Linux systems that use Wayland, the window can have more pixels than this. Everything is still drawn using all of the pixels, so it will look sharper, but sizes and positions stay the same as on other displays.
+This uses the same units as [DGL_Window_SetSize](#dgl_window_setsize). On high resolution displays on Windows (with a display scale above 100%), macOS (Retina), and Linux systems that use Wayland, the window has more pixels than this. For example, on Windows with a scale of 150%, a window with a size of (1024, 768) has 1536 by 1152 pixels. Everything is still drawn using all of the pixels, so it will look sharper, but sizes and positions stay the same as on other displays.
 
 ## Function
 
@@ -243,6 +245,8 @@ DGL_Window_SetResizable(false);
 
 Changes the width and height of the application window, leaving it in the same position. The width and height are the size of the drawable area (not including the title bar and borders).
 
+The display scale is applied to this size, so the window can have more pixels than this. See [DGL_Window_GetSize](#dgl_window_getsize). Windows may limit the size of a window that doesn't fit on the desktop, so use [DGL_Window_GetMonitorSize](#dgl_window_getmonitorsize) to check how much space there is.
+
 This has no effect while the window is fullscreen.
 
 ## Function
@@ -275,6 +279,8 @@ DGL_Window_SetSize(1024, 768);
 # DGL_Window_SetSizeAndPosition
 
 Changes the width, height, and position of the application window. The width and height are the size of the drawable area (not including the title bar and borders).
+
+The display scale is applied to the size and position. If there are monitors with different scales, the size uses the scale of the monitor the window will be on, and the position always uses the scale of the primary monitor.
 
 This has no effect while the window is fullscreen. To fill the whole monitor, use [DGL_Window_SetFullscreen](#dgl_window_setfullscreen) instead. On Linux systems that use Wayland, programs can't set the window position, so only the size will change.
 

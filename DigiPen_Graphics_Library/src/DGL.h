@@ -55,7 +55,8 @@ typedef struct DGL_SysInitInfo
 {
     // Specifies the width and height of the window to be created, using X for width.
     // This is the size of the drawable area of the window (not including the title bar and borders).
-    // When "fullscreen" is true the monitor's resolution is used instead.
+    // The window will have more pixels than this if the display scale is above 100%.
+    // When "fullscreen" is true the size of the monitor is used instead.
     // Can be changed later with DGL_Window_SetSize or DGL_Window_SetSizeAndPosition.
     DGL_Vec2 windowSize{ 1024, 768 };
 
@@ -629,16 +630,18 @@ DGL_API float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis);
 // the application window is minimized or un-selected.
 DGL_API bool DGL_Window_HasFocus(void);
 
-// Returns the width and height of the monitor that the window is on.
+// Returns the width and height of the monitor that the window is on, in the same units as the window size.
+// This is smaller than the monitor's resolution if the display scale is above 100%.
 DGL_API DGL_Vec2 DGL_Window_GetMonitorSize(void);
 
 // Returns the size of the client area of the window (not including title bar or borders).
+// This is the size before the display scale is applied, so the window can have more pixels than this.
 DGL_API DGL_Vec2 DGL_Window_GetSize(void);
 
 // Changes the width, height, and position of the application window.
 // The width and height are the size of the drawable area (not including the title bar and borders).
 // The position is the top left corner of the drawable area, in desktop coordinates
-// (where (0, 0) is the top left corner of the primary monitor).
+// (where (0, 0) is the top left corner of the primary monitor), using the primary monitor's display scale.
 // Has no effect while the window is fullscreen.
 DGL_API void DGL_Window_SetSizeAndPosition(int windowWidth, int windowHeight, int windowLeftPos, 
     int windowTopPos);

@@ -10,6 +10,7 @@
 #include "CommonIncludes.h"
 #include <stdio.h>
 #include <algorithm>
+#include <math.h>
 
 #define GLFW_INCLUDE_NONE
 #include <GLFW/glfw3.h>
@@ -77,6 +78,46 @@ GLFWmonitor* GetCurrentMonitor(GLFWwindow* window)
 }
 
 //*************************************************************************************************
+// Returns the number of pixels in each unit used for window sizes, for a monitor. Windows only works in
+// pixels, so this is the display scale (such as 1.5 for 150%). Other systems either do this conversion
+// themselves (macOS and Wayland) or aren't scaled (X11), so this is always 1.
+float GetMonitorScale([[maybe_unused]] GLFWmonitor* monitor)
+{
+    float scale = 1.0f;
+#ifdef _WIN32
+    if (monitor)
+        glfwGetMonitorContentScale(monitor, &scale, nullptr);
+#endif
+    return scale > 0.0f ? scale : 1.0f;
+}
+
+//*************************************************************************************************
+// Returns the number of pixels in each unit for the monitor the window is on (see GetMonitorScale)
+float GetWindowScale([[maybe_unused]] GLFWwindow* window)
+{
+    float scale = 1.0f;
+#ifdef _WIN32
+    glfwGetWindowContentScale(window, &scale, nullptr);
+#endif
+    return scale > 0.0f ? scale : 1.0f;
+}
+
+//*************************************************************************************************
+// Converts a size or position from units to pixels
+int ToPixels(int units, float scale)
+{
+    return (int)lroundf(units * scale);
+}
+
+//*************************************************************************************************
+// Converts a size from pixels to units. This is rounded so that a size that was set in units is the
+// same when it's converted back.
+DGL_Vec2 ToUnits(int width, int height, float scale)
+{
+    return { roundf(width / scale), roundf(height / scale) };
+}
+
+//*************************************************************************************************
 void ErrorCallback(int errorCode, const char* description)
 {
     // Some window features can't be used on every platform: macOS and Wayland don't support
@@ -102,6 +143,16 @@ void FramebufferSizeCallback(GLFWwindow*, int width, int height)
     // Update the camera and graphics for the new size. This is also called if the window moves to a
     // display with a different scale, when the number of pixels changes but the window size doesn't.
     gGraphics->Camera.ResetWindowSize();
+}
+
+//*************************************************************************************************
+void ContentScaleCallback(GLFWwindow* window, float, float)
+{
+    // On Windows, the size in units depends on the scale, so it can change even if the number of pixels
+    // doesn't (such as when the display scale is changed while the window is fullscreen)
+    int width, height;
+    glfwGetFramebufferSize(window, &width, &height);
+    FramebufferSizeCallback(window, width, height);
 }
 
 } // namespace
@@ -147,9 +198,10 @@ bool WindowSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
     // once the first frame has been drawn. (GLFW ignores this for fullscreen windows.)
     glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE);
 
-    // Save the windowed size, which will be used if switching from fullscreen to windowed
-    mWindowedWidth = width;
-    mWindowedHeight = height;
+#ifdef _WIN32
+    // Resize the window to match if it moves to a monitor with a different display scale
+    glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
+#endif
 
     GLFWmonitor* monitor = nullptr;
     if (sysInitInfo.fullscreen)
@@ -163,10 +215,15 @@ bool WindowSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
             return false;
         }
 
+        // Save the windowed size, which will be used if switching from fullscreen to windowed
+        mWindowedScale = GetMonitorScale(monitor);
+        mWindowedWidth = ToPixels(width, mWindowedScale);
+        mWindowedHeight = ToPixels(height, mWindowedScale);
+
         // Center the saved windowed position on the monitor
         glfwGetMonitorPos(monitor, &mWindowedLeft, &mWindowedTop);
-        mWindowedLeft += (mode->width - width) / 2;
-        mWindowedTop += (mode->height - height) / 2;
+        mWindowedLeft += (mode->width - mWindowedWidth) / 2;
+        mWindowedTop += (mode->height - mWindowedHeight) / 2;
 
         width = mode->width;
         height = mode->height;
@@ -180,7 +237,20 @@ bool WindowSystem::Initialize(const DGL_SysInitInfo& sysInitInfo)
         return false;
 
     if (monitor)
+    {
         AllowWindowsInFront();
+    }
+    else
+    {
+        // Save the size to go back to if it can't be read when switching to fullscreen
+        mWindowedScale = GetWindowScale(mWindow);
+        mWindowedWidth = ToPixels(width, mWindowedScale);
+        mWindowedHeight = ToPixels(height, mWindowedScale);
+
+        // GLFW rounds the scaled size down, so set the exact size
+        if (mWindowedScale != 1.0f)
+            glfwSetWindowSize(mWindow, mWindowedWidth, mWindowedHeight);
+    }
 
     // Set the icon if one was provided
     if (sysInitInfo.windowIconFile)
@@ -304,11 +374,12 @@ DGL_Vec2 WindowSystem::GetMonitorSize() const
     if (!mWindow)
         return DGL_Vec2{ 0 };
 
-    const GLFWvidmode* mode = glfwGetVideoMode(GetCurrentMonitor(mWindow));
+    GLFWmonitor* monitor = GetCurrentMonitor(mWindow);
+    const GLFWvidmode* mode = glfwGetVideoMode(monitor);
     if (!mode)
         return DGL_Vec2{ 0 };
 
-    return { (float)mode->width, (float)mode->height };
+    return ToUnits(mode->width, mode->height, GetMonitorScale(monitor));
 }
 
 //*************************************************************************************************
@@ -317,12 +388,12 @@ DGL_Vec2 WindowSystem::GetWindowSize() const
     if (!mWindow)
         return DGL_Vec2{ 0 };
 
-    // This uses the same units as setting the size. High resolution displays on macOS and Wayland have
-    // more than one pixel for each unit, so this can be smaller than the framebuffer size.
+    // This uses the same units as setting the size. High resolution displays can have more than one pixel
+    // for each unit, so this can be smaller than the framebuffer size.
     int width, height;
     glfwGetWindowSize(mWindow, &width, &height);
 
-    return { (float)width, (float)height };
+    return ToUnits(width, height, GetWindowScale(mWindow));
 }
 
 //*************************************************************************************************
@@ -346,12 +417,22 @@ DGL_Vec2 WindowSystem::GetCursorPosition() const
     double x, y;
     glfwGetCursorPos(mWindow, &x, &y);
 
-    return { (float)x, (float)y };
+    float scale = GetWindowScale(mWindow);
+    return { (float)x / scale, (float)y / scale };
 }
 
 //*************************************************************************************************
 void WindowSystem::SetWindowSizeAndPosition(int windowWidth, int windowHeight, int windowLeftPos, 
     int windowTopPos) const
+{
+    // Monitors can have different scales, so positions always use the scale of the primary monitor.
+    // Otherwise, the same position could mean different places depending on where the window is.
+    float scale = GetMonitorScale(glfwGetPrimaryMonitor());
+    SetSizeAndPixelPosition(windowWidth, windowHeight, ToPixels(windowLeftPos, scale), ToPixels(windowTopPos, scale));
+}
+
+//*************************************************************************************************
+void WindowSystem::SetSizeAndPixelPosition(int windowWidth, int windowHeight, int pixelLeft, int pixelTop) const
 {
     if (!mWindow)
         return;
@@ -368,8 +449,19 @@ void WindowSystem::SetWindowSizeAndPosition(int windowWidth, int windowHeight, i
 
     RestoreIfNeeded();
 
-    glfwSetWindowSize(mWindow, windowWidth, windowHeight);
-    glfwSetWindowPos(mWindow, windowLeftPos, windowTopPos);
+    // If this moves the window to a monitor with a different scale, the number of pixels and the size of
+    // the title bar both change, so do it again using the new scale
+    float scale = GetWindowScale(mWindow);
+    for (int i = 0; i < 2; ++i)
+    {
+        glfwSetWindowSize(mWindow, ToPixels(windowWidth, scale), ToPixels(windowHeight, scale));
+        glfwSetWindowPos(mWindow, pixelLeft, pixelTop);
+
+        float newScale = GetWindowScale(mWindow);
+        if (newScale == scale)
+            break;
+        scale = newScale;
+    }
 }
 
 //*************************************************************************************************
@@ -384,7 +476,7 @@ void WindowSystem::SetWindowSize(int windowWidth, int windowHeight) const
     glfwGetWindowPos(mWindow, &left, &top);
 
     // Set the size and position using the current left and top position
-    SetWindowSizeAndPosition(windowWidth, windowHeight, left, top);
+    SetSizeAndPixelPosition(windowWidth, windowHeight, left, top);
 }
 
 //*************************************************************************************************
@@ -434,6 +526,7 @@ void WindowSystem::SetFullscreen(bool fullscreen)
         {
             mWindowedWidth = width;
             mWindowedHeight = height;
+            mWindowedScale = GetWindowScale(mWindow);
             glfwGetWindowPos(mWindow, &mWindowedLeft, &mWindowedTop);
         }
 
@@ -442,9 +535,10 @@ void WindowSystem::SetFullscreen(bool fullscreen)
     }
     else
     {
-        // Restore the previous position and size
-        glfwSetWindowMonitor(mWindow, nullptr, mWindowedLeft, mWindowedTop, mWindowedWidth,
-            mWindowedHeight, GLFW_DONT_CARE);
+        // Restore the previous position and size, adjusting the size if the display scale was changed
+        float scaleChange = GetWindowScale(mWindow) / mWindowedScale;
+        glfwSetWindowMonitor(mWindow, nullptr, mWindowedLeft, mWindowedTop, ToPixels(mWindowedWidth, scaleChange),
+            ToPixels(mWindowedHeight, scaleChange), GLFW_DONT_CARE);
     }
 }
 
@@ -535,6 +629,7 @@ void WindowSystem::SetCallbacks() const
 {
     gInput->SetCallbacks();
     glfwSetFramebufferSizeCallback(mWindow, FramebufferSizeCallback);
+    glfwSetWindowContentScaleCallback(mWindow, ContentScaleCallback);
 }
 
 } // namepspace DGL
