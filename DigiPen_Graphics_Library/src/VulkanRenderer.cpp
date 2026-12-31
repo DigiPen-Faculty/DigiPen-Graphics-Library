@@ -261,6 +261,17 @@ namespace
     }
 
     //*************************************************************************************************
+    // Returns true if the GPU is using the MoltenVK driver. The GPU must support Vulkan 1.2 or later.
+    bool IsMoltenVK(VkPhysicalDevice device)
+    {
+        VkPhysicalDeviceDriverProperties driver{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DRIVER_PROPERTIES };
+        VkPhysicalDeviceProperties2 props{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2 };
+        props.pNext = &driver;
+        vkGetPhysicalDeviceProperties2(device, &props);
+        return driver.driverID == VK_DRIVER_ID_MOLTENVK;
+    }
+
+    //*************************************************************************************************
     VkPrimitiveTopology GetTopology(DGL_DrawMode mode)
     {
         switch (mode)
@@ -410,8 +421,9 @@ bool VulkanRenderer::CreateInstance()
 
     VkInstanceCreateInfo instanceInfo{ VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
 
-    // On macOS, Vulkan runs on top of Metal using MoltenVK, which doesn't support all of Vulkan.
-    // The Vulkan loader hides these "portability" GPUs unless the program asks to see them.
+    // On macOS, Vulkan runs on top of Metal using KosmicKrisp or MoltenVK. MoltenVK doesn't support
+    // all of Vulkan, and the Vulkan loader hides these "portability" drivers unless the program asks
+    // to see them. It is still needed for Intel Macs and for versions of macOS before 26.
     if (HasInstanceExtension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
     {
         extensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
@@ -525,6 +537,12 @@ bool VulkanRenderer::ChooseDevice()
         // Prefer a discrete GPU
         int score = props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU ? 3 :
             props.deviceType == VK_PHYSICAL_DEVICE_TYPE_INTEGRATED_GPU ? 2 : 1;
+
+        // On macOS, the same GPU is listed twice if both KosmicKrisp and MoltenVK are installed.
+        // Only use MoltenVK if there isn't another choice.
+        if (!IsMoltenVK(device))
+            score += 3;
+
         if (score > bestScore)
         {
             bestScore = score;
@@ -580,7 +598,7 @@ bool VulkanRenderer::CreateDevice()
     if (mHasBresenhamLines)
         extensions.push_back(VK_EXT_LINE_RASTERIZATION_EXTENSION_NAME);
 
-    // Vulkan requires turning on the portability subset extension for GPUs that have it (MoltenVK on macOS)
+    // Vulkan requires turning on the portability subset extension for GPUs that have it (such as MoltenVK on macOS)
     uint32_t extensionCount = 0;
     vkEnumerateDeviceExtensionProperties(mPhysicalDevice, nullptr, &extensionCount, nullptr);
     std::vector<VkExtensionProperties> available(extensionCount);
@@ -751,8 +769,8 @@ bool VulkanRenderer::CreateSwapchain()
     VkExtent2D extent = caps.currentExtent;
     if (extent.width == UINT32_MAX)
     {
-        // The window system lets us choose the size, so use the window size
-        DGL_Vec2 size = gWinSys->GetWindowSize();
+        // The window system lets us choose the size, so use the size in pixels
+        DGL_Vec2 size = gWinSys->GetFramebufferSize();
         extent.width = std::clamp((uint32_t)size.x, caps.minImageExtent.width, caps.maxImageExtent.width);
         extent.height = std::clamp((uint32_t)size.y, caps.minImageExtent.height, caps.maxImageExtent.height);
     }

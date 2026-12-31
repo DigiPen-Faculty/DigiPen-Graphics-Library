@@ -99,7 +99,8 @@ void FramebufferSizeCallback(GLFWwindow*, int width, int height)
     if (width <= 0 || height <= 0)
         return;
 
-    // Update the camera and graphics for the new size
+    // Update the camera and graphics for the new size. This is also called if the window moves to a
+    // display with a different scale, when the number of pixels changes but the window size doesn't.
     gGraphics->Camera.ResetWindowSize();
 }
 
@@ -316,7 +317,20 @@ DGL_Vec2 WindowSystem::GetWindowSize() const
     if (!mWindow)
         return DGL_Vec2{ 0 };
 
-    // Use the framebuffer size, which is the drawable area in pixels
+    // This uses the same units as setting the size. High resolution displays on macOS and Wayland have
+    // more than one pixel for each unit, so this can be smaller than the framebuffer size.
+    int width, height;
+    glfwGetWindowSize(mWindow, &width, &height);
+
+    return { (float)width, (float)height };
+}
+
+//*************************************************************************************************
+DGL_Vec2 WindowSystem::GetFramebufferSize() const
+{
+    if (!mWindow)
+        return DGL_Vec2{ 0 };
+
     int width, height;
     glfwGetFramebufferSize(mWindow, &width, &height);
 
@@ -331,17 +345,6 @@ DGL_Vec2 WindowSystem::GetCursorPosition() const
 
     double x, y;
     glfwGetCursorPos(mWindow, &x, &y);
-
-    // The cursor position is in screen coordinates, which might not match pixels on some platforms,
-    // so scale it to match the framebuffer size
-    int windowWidth, windowHeight, bufferWidth, bufferHeight;
-    glfwGetWindowSize(mWindow, &windowWidth, &windowHeight);
-    glfwGetFramebufferSize(mWindow, &bufferWidth, &bufferHeight);
-    if (windowWidth > 0 && windowHeight > 0)
-    {
-        x *= (double)bufferWidth / windowWidth;
-        y *= (double)bufferHeight / windowHeight;
-    }
 
     return { (float)x, (float)y };
 }

@@ -60,10 +60,15 @@ public:
     // Returns the refresh rate of the monitor the window is on, or 0 if it isn't known
     int GetRefreshRate() const;
 
-    // Returns the size of the drawable area of the window, in pixels
+    // Returns the size of the drawable area of the window, in the same units used to set the size
     DGL_Vec2 GetWindowSize() const;
 
-    // Returns the position of the mouse cursor relative to the top left corner of the window, in pixels
+    // Returns the size of the drawable area of the window, in pixels. This is larger than the window size
+    // on some high resolution displays.
+    DGL_Vec2 GetFramebufferSize() const;
+
+    // Returns the position of the mouse cursor relative to the top left corner of the window, in the
+    // same units as the window size
     DGL_Vec2 GetCursorPosition() const;
 
     // Sets the window size and the position of the top left corner

@@ -49,6 +49,8 @@ DGL_Window_SetSizeAndPosition((int)monitorSize.x / 2, (int)monitorSize.y / 2, 10
 
 Returns the size of the client area of the window (not including title bar or borders). On Windows, this will be (0, 0) while the window is minimized.
 
+This uses the same units as [DGL_Window_SetSize](#dgl_window_setsize). On high resolution displays on macOS (Retina) and on Linux systems that use Wayland, the window can have more pixels than this. Everything is still drawn using all of the pixels, so it will look sharper, but sizes and positions stay the same as on other displays.
+
 ## Function
 
 ```C++

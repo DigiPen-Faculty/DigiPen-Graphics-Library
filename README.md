@@ -14,8 +14,9 @@ The repository is structured as follows:
 ## Building with CMake (Windows, Linux, and macOS)
 
 You need:
-- The [Vulkan SDK](https://vulkan.lunarg.com), with the `VULKAN_SDK` environment variable set. It provides the Vulkan loader and, on macOS, MoltenVK (which runs Vulkan on top of Metal). On macOS, choose the system global installation so programs can find MoltenVK.
+- The [Vulkan SDK](https://vulkan.lunarg.com), with the `VULKAN_SDK` environment variable set. It provides the Vulkan loader and, on macOS, a driver that runs Vulkan on top of Metal. On macOS, choose the system global installation so programs can find the driver, and see [macOS drivers](#macos-drivers) below.
 - [vcpkg](https://vcpkg.io), with the `VCPKG_ROOT` environment variable set. It downloads GLFW, glslang (which compiles shaders), stb, and the Vulkan Memory Allocator.
+- On macOS, `pkg-config`, which vcpkg needs to build GLFW. With [Homebrew](https://brew.sh): `brew install pkgconf`.
 - On Linux, the packages GLFW needs to build, for example on Ubuntu: `sudo apt install pkg-config libxinerama-dev libxcursor-dev xorg-dev libglu1-mesa-dev libwayland-dev libxkbcommon-dev wayland-protocols`.
 
 Then, from the root folder:
@@ -27,10 +28,20 @@ cmake --build build --config Debug
 
 The library, the programs, and their `shaders` folders are put in `build/bin` (`build/bin/Debug` with Visual Studio). Run the programs from that folder, since the default shaders are loaded from `shaders/` relative to the working folder. `DGL_Test --selftest` runs the automatic checks.
 
-Platform differences:
+### macOS drivers
+
+DGL works with two Vulkan drivers on macOS:
+- **KosmicKrisp** is recommended. It needs Apple silicon and macOS 26 or later, and is included in the Vulkan SDK. Use SDK 1.4.370 or later.
+- **MoltenVK** is needed for Intel Macs and for versions of macOS before 26. It is an optional package in recent versions of the SDK, so select it when installing.
+
+If both are installed, DGL uses KosmicKrisp when it is available. To choose a different one, set the `DGL_VULKAN_DEVICE` environment variable to the index of the GPU to use (0, 1, and so on). DGL prints the name of the GPU it chose.
+
+### Platform differences
+
 - The keyboard and mouse checks in the self-test only run on Windows.
 - `createConsole` has no effect outside Windows. Output goes to the terminal the program was started from.
 - macOS and Wayland (Linux) don't support window icons, and Wayland doesn't let programs set the window position. These calls are ignored there.
+- On high resolution displays, macOS (Retina) and Wayland make the window larger and draw it with more pixels. Window sizes, mouse positions, and world coordinates aren't affected, but lines look thinner because they are always one pixel wide. Windows doesn't make the window larger, so it looks smaller when the display scale is above 100%.
 - `DGL_System_GetNativeWindowHandle()` returns NULL outside Windows.
 
 Documentation can be found on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) or in the [docs folder](./docs/).
