@@ -3,11 +3,7 @@
 
 .vs
 /DigiPen_Graphics_Library/x64
-/DGL_Template_Project/x64
-/DGL_Template_Project/Win32
-/DigiPen_Graphics_Library/Win32
 /DigiPen_Graphics_Library/vcpkg_installed/
-/DGL_Test_Project/Win32
 /DGL_Test_Project/x64
 /build/
 /DGL/inc/

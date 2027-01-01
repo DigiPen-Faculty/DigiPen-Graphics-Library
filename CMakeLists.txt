@@ -14,8 +14,8 @@
 # Test (opens a window for a while, so don't use the computer until it finishes):
 #   ctest --test-dir build --output-on-failure    (add "-C Debug" with Visual Studio)
 #
-# The library, the test and template programs, and their shaders folders are all
-# put in build/bin (build/bin/<Config> with Visual Studio). Run the programs from that folder,
+# The library, the test program, and its shaders folder are all
+# put in build/bin (build/bin/<Config> with Visual Studio). Run the program from that folder,
 # since the default shaders are loaded from "shaders/" relative to the working folder.
 #--------------------------------------------------------------------------------------------------
 
@@ -157,7 +157,6 @@ function(dgl_add_program name folder)
         COMMENT "Copying shaders for ${name}")
 endfunction()
 
-dgl_add_program(DGL_Template DGL_Template_Project)
 dgl_add_program(DGL_Test DGL_Test_Project)
 
 #------------------------------------------------------------------------------------------- Tests
