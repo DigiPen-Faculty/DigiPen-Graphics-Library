@@ -25,7 +25,7 @@ Gamepads
 
 Returns the current X and Y position of the mouse, in screen coordinates. The value (0, 0) will be returned when the mouse is in the top left corner of the window, and (window_width, window_height) will be returned when the mouse is in the bottom right corner. Values are not capped at the edge of the window. 
 
-The function [DGL_Camera_ScreenCoordToWorld](Camera/#dgl_camera_screencoordtoworld) can be used to translate this screen position into world coordinates.
+The function [DGL_Camera_ScreenCoordToWorld](Camera#dgl_camera_screencoordtoworld) can be used to translate this screen position into world coordinates.
 
 ## Function
 
@@ -39,7 +39,7 @@ DGL_Vec2 DGL_Input_GetMousePosition(void)
 
 ### Return
 
-- [DGL_Vec2](Types/#dgl_vec2) - This will contain the current X and Y position of the mouse cursor.
+- [DGL_Vec2](Types#dgl_vec2) - This will contain the current X and Y position of the mouse cursor.
 
 ## Example
 
@@ -50,7 +50,7 @@ DGL_Vec2 mouseWorld = DGL_Camera_ScreenCoordToWorld(mouseScreen);
 
 ## Related
 
-- [DGL_Camera_ScreenCoordToWorld](Camera/#dgl_camera_screencoordtoworld)
+- [DGL_Camera_ScreenCoordToWorld](Camera#dgl_camera_screencoordtoworld)
 
 --------------------------
 
@@ -70,7 +70,7 @@ DGL_Vec2 DGL_Input_GetMousePositionDelta(void)
 
 ### Return
 
-- [DGL_Vec2](Types/#dgl_vec2) - This will contain the difference between the mouse's position last frame and its current position.
+- [DGL_Vec2](Types#dgl_vec2) - This will contain the difference between the mouse's position last frame and its current position.
 
 ## Example
 
@@ -126,7 +126,7 @@ bool DGL_Input_KeyDown(unsigned char key)
 
 ### Parameters
 
-- key (unsigned char) - The key to be checked. This can be a [DGL_KeyCode](Types/#dgl_keycode) value, such as `DGL_KEY_SPACE` or `DGL_MOUSE_LEFT`, or an uppercase character, such as `'A'`.
+- key (unsigned char) - The key to be checked. This can be a [DGL_KeyCode](Types#dgl_keycode) value, such as `DGL_KEY_SPACE` or `DGL_MOUSE_LEFT`, or an uppercase character, such as `'A'`.
 
 ### Return
 
@@ -146,7 +146,7 @@ if (DGL_Input_KeyDown(DGL_MOUSE_LEFT))
 
 - [DGL_Input_KeyTriggered](#dgl_input_keytriggered)
 - [DGL_Input_KeyReleased](#dgl_input_keyreleased)
-- [DGL_KeyCode](Types/#dgl_keycode)
+- [DGL_KeyCode](Types#dgl_keycode)
 
 --------------------------
 
@@ -162,7 +162,7 @@ bool DGL_Input_KeyReleased(unsigned char key)
 
 ### Parameters
 
-- key (unsigned char) - The key to be checked. This can be a [DGL_KeyCode](Types/#dgl_keycode) value, such as `DGL_KEY_SPACE` or `DGL_MOUSE_LEFT`, or an uppercase character, such as `'A'`.
+- key (unsigned char) - The key to be checked. This can be a [DGL_KeyCode](Types#dgl_keycode) value, such as `DGL_KEY_SPACE` or `DGL_MOUSE_LEFT`, or an uppercase character, such as `'A'`.
 
 ### Return
 
@@ -179,7 +179,7 @@ if (DGL_Input_KeyReleased(DGL_MOUSE_LEFT))
 
 - [DGL_Input_KeyTriggered](#dgl_input_keytriggered)
 - [DGL_Input_KeyDown](#dgl_input_keydown)
-- [DGL_KeyCode](Types/#dgl_keycode)
+- [DGL_KeyCode](Types#dgl_keycode)
 
 --------------------------
 
@@ -197,7 +197,7 @@ bool DGL_Input_KeyTriggered(unsigned char key)
 
 ### Parameters
 
-- key (unsigned char) - The key to be checked. This can be a [DGL_KeyCode](Types/#dgl_keycode) value, such as `DGL_KEY_SPACE` or `DGL_MOUSE_LEFT`, or an uppercase character, such as `'A'`.
+- key (unsigned char) - The key to be checked. This can be a [DGL_KeyCode](Types#dgl_keycode) value, such as `DGL_KEY_SPACE` or `DGL_MOUSE_LEFT`, or an uppercase character, such as `'A'`.
 
 ### Return
 
@@ -214,13 +214,13 @@ if (DGL_Input_KeyTriggered(DGL_KEY_SPACE))
 
 - [DGL_Input_KeyReleased](#dgl_input_keyreleased)
 - [DGL_Input_KeyDown](#dgl_input_keydown)
-- [DGL_KeyCode](Types/#dgl_keycode)
+- [DGL_KeyCode](Types#dgl_keycode)
 
 --------------------------
 
 # DGL_Input_LastKeyTriggered
 
-Returns the last key or mouse button that was triggered on this frame (down this frame and not down last frame). If nothing was triggered this frame, it will return 0. This can be used to let the player choose their own controls.
+Returns the last key or mouse button that was triggered on this frame (down this frame and not down last frame). If nothing was triggered this frame, it will return 0. 
 
 For keys that are on both sides of the keyboard, this returns the combined value, such as `DGL_KEY_SHIFT` instead of `DGL_KEY_LEFT_SHIFT`, unless the key on the other side was already down.
 
@@ -236,7 +236,7 @@ unsigned char DGL_Input_LastKeyTriggered(void)
 
 ### Return
 
-- unsigned char - The [DGL_KeyCode](Types/#dgl_keycode) value of the last key that was triggered, or 0 if there wasn't one.
+- unsigned char - The [DGL_KeyCode](Types#dgl_keycode) value of the last key that was triggered, or 0 if there wasn't one.
 
 ## Example
 
@@ -249,7 +249,7 @@ if (key != 0)
 ## Related
 
 - [DGL_Input_KeyTriggered](#dgl_input_keytriggered)
-- [DGL_KeyCode](Types/#dgl_keycode)
+- [DGL_KeyCode](Types#dgl_keycode)
 
 --------------------------
 
@@ -296,7 +296,7 @@ bool DGL_Input_GamepadButtonDown(int gamepad, DGL_GamepadButton button)
 ### Parameters
 
 - gamepad (int) - The number of the gamepad to check, from 0 to 3.
-- button ([DGL_GamepadButton](Types/#dgl_gamepadbutton)) - The button to check.
+- button ([DGL_GamepadButton](Types#dgl_gamepadbutton)) - The button to check.
 
 ### Return
 
@@ -313,7 +313,7 @@ if (DGL_Input_GamepadButtonDown(0, DGL_GAMEPAD_DPAD_UP))
 
 - [DGL_Input_GamepadButtonTriggered](#dgl_input_gamepadbuttontriggered)
 - [DGL_Input_GamepadButtonReleased](#dgl_input_gamepadbuttonreleased)
-- [DGL_GamepadButton](Types/#dgl_gamepadbutton)
+- [DGL_GamepadButton](Types#dgl_gamepadbutton)
 
 --------------------------
 
@@ -330,7 +330,7 @@ bool DGL_Input_GamepadButtonReleased(int gamepad, DGL_GamepadButton button)
 ### Parameters
 
 - gamepad (int) - The number of the gamepad to check, from 0 to 3.
-- button ([DGL_GamepadButton](Types/#dgl_gamepadbutton)) - The button to check.
+- button ([DGL_GamepadButton](Types#dgl_gamepadbutton)) - The button to check.
 
 ### Return
 
@@ -347,7 +347,7 @@ if (DGL_Input_GamepadButtonReleased(0, DGL_GAMEPAD_X))
 
 - [DGL_Input_GamepadButtonTriggered](#dgl_input_gamepadbuttontriggered)
 - [DGL_Input_GamepadButtonDown](#dgl_input_gamepadbuttondown)
-- [DGL_GamepadButton](Types/#dgl_gamepadbutton)
+- [DGL_GamepadButton](Types#dgl_gamepadbutton)
 
 --------------------------
 
@@ -364,7 +364,7 @@ bool DGL_Input_GamepadButtonTriggered(int gamepad, DGL_GamepadButton button)
 ### Parameters
 
 - gamepad (int) - The number of the gamepad to check, from 0 to 3.
-- button ([DGL_GamepadButton](Types/#dgl_gamepadbutton)) - The button to check.
+- button ([DGL_GamepadButton](Types#dgl_gamepadbutton)) - The button to check.
 
 ### Return
 
@@ -381,7 +381,7 @@ if (DGL_Input_GamepadButtonTriggered(0, DGL_GAMEPAD_A))
 
 - [DGL_Input_GamepadButtonReleased](#dgl_input_gamepadbuttonreleased)
 - [DGL_Input_GamepadButtonDown](#dgl_input_gamepadbuttondown)
-- [DGL_GamepadButton](Types/#dgl_gamepadbutton)
+- [DGL_GamepadButton](Types#dgl_gamepadbutton)
 
 --------------------------
 
@@ -439,7 +439,7 @@ float DGL_Input_GetGamepadAxis(int gamepad, DGL_GamepadAxis axis)
 ### Parameters
 
 - gamepad (int) - The number of the gamepad to check, from 0 to 3.
-- axis ([DGL_GamepadAxis](Types/#dgl_gamepadaxis)) - The stick direction or trigger to check.
+- axis ([DGL_GamepadAxis](Types#dgl_gamepadaxis)) - The stick direction or trigger to check.
 
 ### Return
 
@@ -456,4 +456,4 @@ velocity.y = DGL_Input_GetGamepadAxis(0, DGL_GAMEPAD_LEFT_STICK_Y) * playerSpeed
 ## Related
 
 - [DGL_Input_GamepadConnected](#dgl_input_gamepadconnected)
-- [DGL_GamepadAxis](Types/#dgl_gamepadaxis)
+- [DGL_GamepadAxis](Types#dgl_gamepadaxis)

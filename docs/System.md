@@ -122,7 +122,7 @@ Tells the framerate controller a new frame is beginning, and delays if necessary
 
 This must be called at the beginning of every update loop.
 
-The max framerate is set with the `maxFrameRate` variable in [DGL_SysInitInfo](Types/#dgl_sysinitinfo). While the window is minimized, the framerate is also limited to the monitor's refresh rate.
+The max framerate is set with the `maxFrameRate` variable in [DGL_SysInitInfo](Types#dgl_sysinitinfo). While the window is minimized, the framerate is also limited to the monitor's refresh rate.
 
 ## Function
 
@@ -158,13 +158,13 @@ while (running)
 
 - [DGL_System_GetDeltaTime](#dgl_system_getdeltatime)
 - [DGL_System_Update](#dgl_system_update)
-- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
+- [DGL_SysInitInfo](Types#dgl_sysinitinfo)
 
 --------------------------
 
 # DGL_System_GetDeltaTime
 
-Returns the time between the beginning of the last frame and the beginning of this frame, in seconds. To be more accurate, it is the time between when [DGL_System_FrameControl](#dgl_system_framecontrol) was called on the last frame and on this frame.
+Returns the time between when [DGL_System_FrameControl](#dgl_system_framecontrol) was called on the last frame and on this frame, in seconds.
 
 ## Function
 
@@ -198,6 +198,8 @@ playerPosition += playerVelocity * (float)DGL_System_GetDeltaTime();
 Returns the text of the last error in the DGL systems. The error is not cleared after calling this, so it will stay the same until there is another error.
 
 When using the Debug version of the library, errors are also printed to `stderr`. On Windows they are shown in a message box too (once for each different message). If a debugger is attached, the program will stop at the error.
+
+If the [Vulkan SDK](https://vulkan.lunarg.com) is installed, the Debug version also uses its validation layer, which checks for incorrect use of Vulkan. These errors start with "Vulkan validation error", and are usually caused by a problem in a custom shader or in DGL itself.
 
 ## Function
 
@@ -305,6 +307,8 @@ Initializes the DGL using the specified options. This will create the window and
 
 After this succeeds, [DGL_System_Exit](#dgl_system_exit) must be called before it can be called again.
 
+On Windows, the window stays hidden until the first frame has been drawn, so that it isn't empty while the game is loading. If nothing has been drawn by the second call to [DGL_System_Update](#dgl_system_update), it is shown anyway. If loading takes a long time, draw a loading screen first so the player can see that the game is running.
+
 ## Function
 
 ```C++
@@ -313,7 +317,7 @@ bool DGL_System_Init(const DGL_SysInitInfo& sysInitInfo)
 
 ### Parameters
 
-- sysInitInfo (const [DGL_SysInitInfo](Types/#dgl_sysinitinfo)&) - A [DGL_SysInitInfo](Types/#dgl_sysinitinfo) struct with the settings to use when initializing the DGL.
+- sysInitInfo (const [DGL_SysInitInfo](Types#dgl_sysinitinfo)&) - A [DGL_SysInitInfo](Types#dgl_sysinitinfo) struct with the settings to use when initializing the DGL.
 
 ### Return
 
@@ -334,7 +338,7 @@ if (!DGL_System_Init(initInfo))
 
 ## Related
 
-- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
+- [DGL_SysInitInfo](Types#dgl_sysinitinfo)
 - [DGL_System_Exit](#dgl_system_exit)
 - [DGL_System_GetLastError](#dgl_system_getlasterror)
 

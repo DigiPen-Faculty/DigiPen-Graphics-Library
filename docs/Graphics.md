@@ -65,7 +65,7 @@ void DGL_Graphics_SetBackgroundColor(const DGL_Color& color)
 
 ### Parameters
 
-- color (const [DGL_Color](Types/#dgl_color)&) - A [DGL_Color](Types/#dgl_color) containing the color to set the background to.
+- color (const [DGL_Color](Types#dgl_color)&) - A [DGL_Color](Types#dgl_color) containing the color to set the background to.
 
 ### Return
 
@@ -80,7 +80,7 @@ DGL_Graphics_SetBackgroundColor(color);
 
 ## Related
 
-- [DGL_Color](Types/#dgl_color)
+- [DGL_Color](Types#dgl_color)
 
 --------------------
 
@@ -96,7 +96,7 @@ void DGL_Graphics_SetBlendMode(DGL_BlendMode mode)
 
 ### Parameters
 
-- mode ([DGL_BlendMode](Types/#dgl_blendmode)) - The blend mode to use.
+- mode ([DGL_BlendMode](Types#dgl_blendmode)) - The blend mode to use.
 
 ### Return
 
@@ -110,7 +110,7 @@ DGL_Graphics_SetBlendMode(DGL_BM_BLEND);
 
 ## Related
 
-- [DGL_BlendMode](Types/#dgl_blendmode)
+- [DGL_BlendMode](Types#dgl_blendmode)
 
 ---------------------
 
@@ -126,7 +126,7 @@ void DGL_Graphics_SetCustomPixelShader(const DGL_PixelShader* shader)
 
 ### Parameters
 
-- shader (const [DGL_PixelShader](Types/#dgl_pixelshader)*) - Pointer to a [DGL_PixelShader](Types/#dgl_pixelshader) containing the loaded shader to use.
+- shader (const [DGL_PixelShader](Types#dgl_pixelshader)*) - Pointer to a [DGL_PixelShader](Types#dgl_pixelshader) containing the loaded shader to use.
 
 ### Return
 
@@ -149,7 +149,7 @@ DGL_Graphics_DrawMesh(square, DGL_DM_TRIANGLELIST);
 - [DGL_Graphics_LoadPixelShader](#dgl_graphics_loadpixelshader)
 - [DGL_Graphics_FreePixelShader](#dgl_graphics_freepixelshader)
 - [DGL_Graphics_SetShaderMode](#dgl_graphics_setshadermode)
-- [DGL_PixelShaderMode](Types/#dgl_pixelshadermode)
+- [DGL_PixelShaderMode](Types#dgl_pixelshadermode)
 
 --------------------------
 
@@ -165,7 +165,7 @@ void DGL_Graphics_SetCustomVertexShader(const DGL_VertexShader* shader)
 
 ### Parameters
 
-- shader (const [DGL_VertexShader](Types/#dgl_vertexshader)*) - Pointer to a [DGL_VertexShader](Types/#dgl_vertexshader) containing the loaded shader to use.
+- shader (const [DGL_VertexShader](Types#dgl_vertexshader)*) - Pointer to a [DGL_VertexShader](Types#dgl_vertexshader) containing the loaded shader to use.
 
 ### Return
 
@@ -188,13 +188,13 @@ DGL_Graphics_DrawMesh(square, DGL_DM_TRIANGLELIST);
 - [DGL_Graphics_LoadVertexShader](#dgl_graphics_loadvertexshader)
 - [DGL_Graphics_FreeVertexShader](#dgl_graphics_freevertexshader)
 - [DGL_Graphics_SetShaderMode](#dgl_graphics_setshadermode)
-- [DGL_VertexShaderMode](Types/#dgl_vertexshadermode)
+- [DGL_VertexShaderMode](Types#dgl_vertexshadermode)
 
 -----------------------------
 
 # DGL_Graphics_SetShaderMode
 
-Sets which pixel and vertex shaders to use. See [DGL_PixelShaderMode](Types/#dgl_pixelshadermode) and [DGL_VertexShaderMode](Types/#dgl_vertexshadermode) for the available options.
+Sets which pixel and vertex shaders to use. See [DGL_PixelShaderMode](Types#dgl_pixelshadermode) and [DGL_VertexShaderMode](Types#dgl_vertexshadermode) for the available options.
 
 The default shaders are used unless this is called. The mode stays the same until this is called again, so remember to change back to the default shaders after drawing with custom ones. If a custom mode is used without setting a custom shader, nothing will be drawn and an error will be set.
 
@@ -206,8 +206,8 @@ void DGL_Graphics_SetShaderMode(DGL_PixelShaderMode pixelMode, DGL_VertexShaderM
 
 ### Parameters
 
-- pixelMode ([DGL_PixelShaderMode](Types/#dgl_pixelshadermode)) - The pixel shader mode to use when drawing a mesh.
-- vertexMode ([DGL_VertexShaderMode](Types/#dgl_vertexshadermode)) - The vertex shader mode to use when drawing a mesh.
+- pixelMode ([DGL_PixelShaderMode](Types#dgl_pixelshadermode)) - The pixel shader mode to use when drawing a mesh.
+- vertexMode ([DGL_VertexShaderMode](Types#dgl_vertexshadermode)) - The vertex shader mode to use when drawing a mesh.
 
 ### Return
 
@@ -232,8 +232,8 @@ DGL_Graphics_SetShaderMode(DGL_PSM_DEFAULT, DGL_VSM_DEFAULT);
 
 - [DGL_Graphics_SetCustomPixelShader](#dgl_graphics_setcustompixelshader)
 - [DGL_Graphics_SetCustomVertexShader](#dgl_graphics_setcustomvertexshader)
-- [DGL_PixelShaderMode](Types/#dgl_pixelshadermode)
-- [DGL_VertexShaderMode](Types/#dgl_vertexshadermode)
+- [DGL_PixelShaderMode](Types#dgl_pixelshadermode)
+- [DGL_VertexShaderMode](Types#dgl_vertexshadermode)
 
 ---------------------------------
 
@@ -251,7 +251,7 @@ void DGL_Graphics_SetTexture(const DGL_Texture* texture)
 
 ### Parameters
 
-- texture (const [DGL_Texture](Types/#dgl_texture)*) - The texture to use when drawing a mesh.
+- texture (const [DGL_Texture](Types#dgl_texture)*) - The texture to use when drawing a mesh.
 
 ### Return
 
@@ -273,7 +273,7 @@ DGL_Graphics_SetTexture(whiteTexture);
 
 ## Related
 
-- [DGL_Texture](Types/#dgl_texture)
+- [DGL_Texture](Types#dgl_texture)
 - [DGL_Graphics_LoadTexture](#dgl_graphics_loadtexture)
 - [DGL_Graphics_LoadTextureFromMemory](#dgl_graphics_loadtexturefrommemory)
 
@@ -291,8 +291,8 @@ void DGL_Graphics_SetTextureSamplerData(DGL_TextureSampleMode sampleMode, DGL_Te
 
 ### Parameters
 
-- sampleMode ([DGL_TextureSampleMode](Types/#dgl_texturesamplemode)) - The texture sample mode to use.
-- addressMode ([DGL_TextureAddressMode](Types/#dgl_textureaddressmode)) - The texture address mode to use.
+- sampleMode ([DGL_TextureSampleMode](Types#dgl_texturesamplemode)) - The texture sample mode to use.
+- addressMode ([DGL_TextureAddressMode](Types#dgl_textureaddressmode)) - The texture address mode to use.
 
 ### Return
 
@@ -306,14 +306,14 @@ DGL_Graphics_SetTextureSamplerData(DGL_TSM_LINEAR, DGL_AM_WRAP);
 
 ## Related
 
-- [DGL_TextureSampleMode](Types/#dgl_texturesamplemode)
-- [DGL_TextureAddressMode](Types/#dgl_textureaddressmode)
+- [DGL_TextureSampleMode](Types#dgl_texturesamplemode)
+- [DGL_TextureAddressMode](Types#dgl_textureaddressmode)
 
 --------------------------
 
 # DGL_Graphics_SetVsync
 
-Sets whether to wait for the monitor to be ready before showing each frame (vertical sync). The change starts on the next frame. The starting value is set with the `vsync` variable in [DGL_SysInitInfo](Types/#dgl_sysinitinfo).
+Sets whether to wait for the monitor to be ready before showing each frame (vertical sync). The change starts on the next frame. The starting value is set with the `vsync` variable in [DGL_SysInitInfo](Types#dgl_sysinitinfo).
 
 When vsync is on, the framerate can't be higher than the monitor's refresh rate. When it is off, frames are shown as soon as they are finished, which can cause tearing. Some systems always wait for the monitor, even when vsync is off.
 
@@ -339,8 +339,8 @@ DGL_Graphics_SetVsync(true);
 
 ## Related
 
-- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
-- [DGL_System_FrameControl](System/#dgl_system_framecontrol)
+- [DGL_SysInitInfo](Types#dgl_sysinitinfo)
+- [DGL_System_FrameControl](System#dgl_system_framecontrol)
 
 --------------------------
 
@@ -360,7 +360,7 @@ void DGL_Graphics_FreePixelShader(DGL_PixelShader** shader)
 
 ### Parameters
 
-- shader ([DGL_PixelShader](Types/#dgl_pixelshader)**) - The address of the pixel shader pointer to be freed.
+- shader ([DGL_PixelShader](Types#dgl_pixelshader)**) - The address of the pixel shader pointer to be freed.
 
 ### Return
 
@@ -377,7 +377,7 @@ DGL_Graphics_FreePixelShader(&shader);
 ## Related
 
 - [DGL_Graphics_LoadPixelShader](#dgl_graphics_loadpixelshader)
-- [DGL_PixelShader](Types/#dgl_pixelshader)
+- [DGL_PixelShader](Types#dgl_pixelshader)
 
 -------------------------
 
@@ -393,7 +393,7 @@ void DGL_Graphics_FreeVertexShader(DGL_VertexShader** shader)
 
 ### Parameters
 
-- shader ([DGL_VertexShader](Types/#dgl_vertexshader)**) - The address of the vertex shader pointer to be freed.
+- shader ([DGL_VertexShader](Types#dgl_vertexshader)**) - The address of the vertex shader pointer to be freed.
 
 ### Return
 
@@ -410,7 +410,7 @@ DGL_Graphics_FreeVertexShader(&shader);
 ## Related
 
 - [DGL_Graphics_LoadVertexShader](#dgl_graphics_loadvertexshader)
-- [DGL_VertexShader](Types/#dgl_vertexshader)
+- [DGL_VertexShader](Types#dgl_vertexshader)
 
 -------------------------
 
@@ -418,9 +418,9 @@ DGL_Graphics_FreeVertexShader(&shader);
 
 Loads a pixel shader with the provided name and path into memory.
 
-The file can contain GLSL code, which will be compiled when it is loaded, or compiled SPIR-V code if it has the extension `.spv`. HLSL files are not supported. GLSL files can use `#include` to share code, with paths relative to the file that includes them.
+The file can contain GLSL code, which will be compiled when it is loaded, or compiled SPIR-V code if it has the extension `.spv`. GLSL files can use `#include` to share code, with paths relative to the file that includes them. The starting function of the shader must be called `main`, including in `.spv` files, which must be compiled for Vulkan 1.3 or earlier.
 
-If there is an error in the shader code, this will return NULL, and [DGL_System_GetLastError](System/#dgl_system_getlasterror) will return the message from the compiler.
+If there is an error in the shader code, this will return NULL, and [DGL_System_GetLastError](System#dgl_system_getlasterror) will return the message from the compiler.
 
 Unless using a custom vertex shader, the pixel shader should use the following input data. The texture and sampler are the ones set with [DGL_Graphics_SetTexture](#dgl_graphics_settexture) and [DGL_Graphics_SetTextureSamplerData](#dgl_graphics_settexturesamplerdata).
 
@@ -445,6 +445,8 @@ void main()
 }
 ```
 
+The default pixel shader does the same thing, but it also uses `discard` to skip pixels with a final alpha value below 0.01. Without that, transparent parts of a texture will be drawn when the blend mode is `DGL_BM_NONE`.
+
 A pixel shader can also use the constant buffer, including the values set with [DGL_Graphics_SetCB_ShaderFloat](#dgl_graphics_setcb_shaderfloat) and [DGL_Graphics_SetCB_ShaderVec4](#dgl_graphics_setcb_shadervec4). See [DGL_Graphics_LoadVertexShader](#dgl_graphics_loadvertexshader) for the code to add.
 
 ## Function
@@ -459,7 +461,7 @@ DGL_PixelShader* DGL_Graphics_LoadPixelShader(const char* filename)
 
 ### Return
 
-- [DGL_PixelShader](Types/#dgl_pixelshader)* - A pointer to the new pixel shader instance. If unsuccessful, this will be NULL.
+- [DGL_PixelShader](Types#dgl_pixelshader)* - A pointer to the new pixel shader instance. If unsuccessful, this will be NULL.
 
 ## Example
 
@@ -474,7 +476,7 @@ DGL_Graphics_FreePixelShader(&shader);
 
 - [DGL_Graphics_SetCustomPixelShader](#dgl_graphics_setcustompixelshader)
 - [DGL_Graphics_FreePixelShader](#dgl_graphics_freepixelshader)
-- [DGL_PixelShader](Types/#dgl_pixelshader)
+- [DGL_PixelShader](Types#dgl_pixelshader)
 
 -------------------------
 
@@ -482,11 +484,11 @@ DGL_Graphics_FreePixelShader(&shader);
 
 Loads a vertex shader with the provided name and path into memory.
 
-The file can contain GLSL code, which will be compiled when it is loaded, or compiled SPIR-V code if it has the extension `.spv`. HLSL files are not supported. GLSL files can use `#include` to share code, with paths relative to the file that includes them.
+The file can contain GLSL code, which will be compiled when it is loaded, or compiled SPIR-V code if it has the extension `.spv`. GLSL files can use `#include` to share code, with paths relative to the file that includes them. The starting function of the shader must be called `main`, including in `.spv` files, which must be compiled for Vulkan 1.3 or earlier.
 
-If there is an error in the shader code, this will return NULL, and [DGL_System_GetLastError](System/#dgl_system_getlasterror) will return the message from the compiler.
+If there is an error in the shader code, this will return NULL, and [DGL_System_GetLastError](System#dgl_system_getlasterror) will return the message from the compiler.
 
-Vertex shaders will receive the following input data from DGL. The constant buffer contains the same data as [DGL_ConstantBuffer](Types/#dgl_constantbuffer), and must be declared as `row_major`.
+Vertex shaders will receive the following input data from DGL. The constant buffer contains the same data as [DGL_ConstantBuffer](Types#dgl_constantbuffer), and must be declared as `row_major`.
 
 ```GLSL
 #version 450
@@ -536,7 +538,7 @@ DGL_VertexShader* DGL_Graphics_LoadVertexShader(const char* filename)
 
 ### Return
 
-- [DGL_VertexShader](Types/#dgl_vertexshader)* - A pointer to the new vertex shader instance. If unsuccessful, this will be NULL.
+- [DGL_VertexShader](Types#dgl_vertexshader)* - A pointer to the new vertex shader instance. If unsuccessful, this will be NULL.
 
 ## Example
 
@@ -551,7 +553,7 @@ DGL_Graphics_FreeVertexShader(&shader);
 
 - [DGL_Graphics_SetCustomVertexShader](#dgl_graphics_setcustomvertexshader)
 - [DGL_Graphics_FreeVertexShader](#dgl_graphics_freevertexshader)
-- [DGL_VertexShader](Types/#dgl_vertexshader)
+- [DGL_VertexShader](Types#dgl_vertexshader)
 
 -------------------
 
@@ -573,8 +575,8 @@ void DGL_Graphics_ClearRenderTexture(const DGL_Texture* renderTexture, const DGL
 
 ### Parameters
 
-- renderTexture (const [DGL_Texture](Types/#dgl_texture)*) - The texture to clear. It must have been created with [DGL_Graphics_CreateRenderTexture](#dgl_graphics_createrendertexture).
-- color (const [DGL_Color](Types/#dgl_color)&) - A [DGL_Color](Types/#dgl_color) containing the color to fill the texture with.
+- renderTexture (const [DGL_Texture](Types#dgl_texture)*) - The texture to clear. It must have been created with [DGL_Graphics_CreateRenderTexture](#dgl_graphics_createrendertexture).
+- color (const [DGL_Color](Types#dgl_color)&) - A [DGL_Color](Types#dgl_color) containing the color to fill the texture with.
 
 ### Return
 
@@ -590,7 +592,7 @@ DGL_Graphics_ClearRenderTexture(renderTexture, { 0.0f, 0.0f, 0.0f, 0.0f });
 
 - [DGL_Graphics_CreateRenderTexture](#dgl_graphics_createrendertexture)
 - [DGL_Graphics_DrawMeshToTexture](#dgl_graphics_drawmeshtotexture)
-- [DGL_Color](Types/#dgl_color)
+- [DGL_Color](Types#dgl_color)
 
 -----------------------------
 
@@ -613,7 +615,7 @@ DGL_Texture* DGL_Graphics_CreateRenderTexture(int width, int height)
 
 ### Return
 
-- [DGL_Texture](Types/#dgl_texture)* - A pointer to the new texture. If unsuccessful, this will be NULL.
+- [DGL_Texture](Types#dgl_texture)* - A pointer to the new texture. If unsuccessful, this will be NULL.
 
 ## Example
 
@@ -626,7 +628,7 @@ DGL_Texture* renderTexture = DGL_Graphics_CreateRenderTexture(256, 256);
 - [DGL_Graphics_ClearRenderTexture](#dgl_graphics_clearrendertexture)
 - [DGL_Graphics_DrawMeshToTexture](#dgl_graphics_drawmeshtotexture)
 - [DGL_Graphics_FreeTexture](#dgl_graphics_freetexture)
-- [DGL_Texture](Types/#dgl_texture)
+- [DGL_Texture](Types#dgl_texture)
 
 -----------------------------
 
@@ -642,7 +644,7 @@ void DGL_Graphics_FreeTexture(DGL_Texture** texture)
 
 ### Parameters
 
-- texture ([DGL_Texture](Types/#dgl_texture)**) - The address of the texture pointer to be freed.
+- texture ([DGL_Texture](Types#dgl_texture)**) - The address of the texture pointer to be freed.
 
 ### Return
 
@@ -656,7 +658,7 @@ DGL_Graphics_FreeTexture(&texture);
 
 ## Related
 
-- [DGL_Texture](Types/#dgl_texture)
+- [DGL_Texture](Types#dgl_texture)
 
 -----------------------------
 
@@ -672,11 +674,11 @@ DGL_Vec2 DGL_Graphics_GetTextureSize(DGL_Texture* texture)
 
 ### Parameters
 
-- texture ([DGL_Texture](Types/#dgl_texture)*) - The texture to get the width and height of.
+- texture ([DGL_Texture](Types#dgl_texture)*) - The texture to get the width and height of.
 
 ### Return
 
-- [DGL_Vec2](Types/#dgl_vec2) - The x value will contain the width of the texture, in pixels, and the y value will contain the height. Both will be 0 if the texture is not valid.
+- [DGL_Vec2](Types#dgl_vec2) - The x value will contain the width of the texture, in pixels, and the y value will contain the height. Both will be 0 if the texture is not valid.
 
 ## Example
 
@@ -688,13 +690,15 @@ DGL_Vec2 textureSize = DGL_Graphics_GetTextureSize(texture);
 
 ## Related
 
-- [DGL_Texture](Types/#dgl_texture)
+- [DGL_Texture](Types#dgl_texture)
 
 -------------------------
 
 # DGL_Graphics_LoadTexture
 
 Loads a texture with the provided name and path into memory. Returns a pointer to the new texture instance.
+
+The file can be a PNG, JPEG, BMP, TGA, GIF, PSD, HDR, PIC, or PNM (binary PPM or PGM) image. Only the first frame of an animated GIF is loaded. PNG is a good choice for most textures, because it supports transparency and doesn't lose any quality.
 
 Mipmaps are smaller copies of the texture. Creating them will make textures that are drawn much smaller than their real size look smoother, but also uses a third more memory. This should usually be false for pixel art.
 
@@ -711,7 +715,7 @@ DGL_Texture* DGL_Graphics_LoadTexture(const char* fileName, bool generateMipmaps
 
 ### Return
 
-- [DGL_Texture](Types/#dgl_texture)* - A pointer to the new texture. If unsuccessful, this will be NULL.
+- [DGL_Texture](Types#dgl_texture)* - A pointer to the new texture. If unsuccessful, this will be NULL.
 
 ## Example
 
@@ -724,7 +728,7 @@ DGL_Texture* map = DGL_Graphics_LoadTexture("./Assets/map.png", true);
 
 ## Related
 
-- [DGL_Texture](Types/#dgl_texture)
+- [DGL_Texture](Types#dgl_texture)
 - [DGL_Graphics_FreeTexture](#dgl_graphics_freetexture)
 
 ----------------------------
@@ -747,7 +751,7 @@ DGL_Texture* DGL_Graphics_LoadTextureFromMemory(const unsigned char* data, int w
 
 ### Return
 
-- [DGL_Texture](Types/#dgl_texture)* - A pointer to the new texture. If unsuccessful, this will be NULL.
+- [DGL_Texture](Types#dgl_texture)* - A pointer to the new texture. If unsuccessful, this will be NULL.
 
 ## Example
 
@@ -764,7 +768,7 @@ DGL_Texture* texture = DGL_Graphics_LoadTextureFromMemory(colors, textureWidth, 
 
 ## Related
 
-- [DGL_Texture](Types/#dgl_texture)
+- [DGL_Texture](Types#dgl_texture)
 - [DGL_Graphics_FreeTexture](#dgl_graphics_freetexture)
 
 -----------------------------
@@ -785,9 +789,9 @@ void DGL_Graphics_AddVertex(const DGL_Vec2& position, const DGL_Color& color, co
 
 ### Parameters
 
-- position (const [DGL_Vec2](Types/#dgl_vec2)&) - The position of the vertex.
-- color (const [DGL_Color](Types/#dgl_color)&) - The color of the vertex.
-- textureOffset (const [DGL_Vec2](Types/#dgl_vec2)&) - The texture coordinate of the vertex.
+- position (const [DGL_Vec2](Types#dgl_vec2)&) - The position of the vertex.
+- color (const [DGL_Color](Types#dgl_color)&) - The color of the vertex.
+- textureOffset (const [DGL_Vec2](Types#dgl_vec2)&) - The texture coordinate of the vertex.
 
 ### Return
 
@@ -819,8 +823,8 @@ DGL_Mesh* mesh = DGL_Graphics_EndMesh();
 - [DGL_Graphics_StartMesh](#dgl_graphics_startmesh)
 - [DGL_Graphics_EndMesh](#dgl_graphics_endmesh)
 - [DGL_Graphics_EndMeshIndexed](#dgl_graphics_endmeshindexed)
-- [DGL_Vec2](Types/#dgl_vec2)
-- [DGL_Color](Types/#dgl_color)
+- [DGL_Vec2](Types#dgl_vec2)
+- [DGL_Color](Types#dgl_color)
 
 ---------------------------
 
@@ -840,7 +844,7 @@ DGL_Mesh* DGL_Graphics_EndMesh(void)
 
 ### Return
 
-- [DGL_Mesh](Types/#dgl_mesh)* - The pointer to the new mesh. If unsuccessful, the pointer will be NULL.
+- [DGL_Mesh](Types#dgl_mesh)* - The pointer to the new mesh. If unsuccessful, the pointer will be NULL.
 
 ## Example
 
@@ -853,7 +857,7 @@ DGL_Mesh* mesh = DGL_Graphics_EndMesh();
 - [DGL_Graphics_EndMeshIndexed](#dgl_graphics_endmeshindexed)
 - [DGL_Graphics_StartMesh](#dgl_graphics_startmesh)
 - [DGL_Graphics_AddVertex](#dgl_graphics_addvertex)
-- [DGL_Mesh](Types/#dgl_mesh)
+- [DGL_Mesh](Types#dgl_mesh)
 
 -----------------------
 
@@ -874,7 +878,7 @@ DGL_Mesh* DGL_Graphics_EndMeshIndexed(unsigned* indices, unsigned indexCount)
 
 ### Return
 
-- [DGL_Mesh](Types/#dgl_mesh)* - The pointer to the new mesh. If unsuccessful, the pointer will be NULL.
+- [DGL_Mesh](Types#dgl_mesh)* - The pointer to the new mesh. If unsuccessful, the pointer will be NULL.
 
 ## Example
 
@@ -907,7 +911,7 @@ DGL_Mesh* square = DGL_Graphics_EndMeshIndexed(indices, 6);
 - [DGL_Graphics_EndMesh](#dgl_graphics_endmesh)
 - [DGL_Graphics_StartMesh](#dgl_graphics_startmesh)
 - [DGL_Graphics_AddVertex](#dgl_graphics_addvertex)
-- [DGL_Mesh](Types/#dgl_mesh)
+- [DGL_Mesh](Types#dgl_mesh)
 
 --------------------------
 
@@ -923,7 +927,7 @@ void DGL_Graphics_FreeMesh(DGL_Mesh** mesh)
 
 ### Parameters
 
-- mesh ([DGL_Mesh](Types/#dgl_mesh)**) - The address of the mesh pointer to be freed.
+- mesh ([DGL_Mesh](Types#dgl_mesh)**) - The address of the mesh pointer to be freed.
 
 ### Return
 
@@ -937,7 +941,7 @@ DGL_Graphics_FreeMesh(&mesh);
 
 ## Related
 
-- [DGL_Mesh](Types/#dgl_mesh)
+- [DGL_Mesh](Types#dgl_mesh)
 
 --------------------------
 
@@ -992,8 +996,8 @@ void DGL_Graphics_DrawMesh(const DGL_Mesh* mesh, DGL_DrawMode mode)
 
 ### Parameters
 
-- mesh (const [DGL_Mesh](Types/#dgl_mesh)*) - The mesh to use for drawing.
-- mode ([DGL_DrawMode](Types/#dgl_drawmode)) - The drawing mode to use.
+- mesh (const [DGL_Mesh](Types#dgl_mesh)*) - The mesh to use for drawing.
+- mode ([DGL_DrawMode](Types#dgl_drawmode)) - The drawing mode to use.
 
 ### Return
 
@@ -1010,8 +1014,8 @@ DGL_Graphics_DrawMesh(square, DGL_DM_TRIANGLELIST);
 ## Related
 
 - [DGL_Graphics_DrawMeshToTexture](#dgl_graphics_drawmeshtotexture)
-- [DGL_Mesh](Types/#dgl_mesh)
-- [DGL_DrawMode](Types/#dgl_drawmode)
+- [DGL_Mesh](Types#dgl_mesh)
+- [DGL_DrawMode](Types#dgl_drawmode)
 
 ----------------------------
 
@@ -1031,9 +1035,9 @@ void DGL_Graphics_DrawMeshToTexture(const DGL_Mesh* mesh, DGL_DrawMode mode, con
 
 ### Parameters
 
-- mesh (const [DGL_Mesh](Types/#dgl_mesh)*) - The mesh to use for drawing.
-- mode ([DGL_DrawMode](Types/#dgl_drawmode)) - The drawing mode to use.
-- renderTexture (const [DGL_Texture](Types/#dgl_texture)*) - The texture to draw to. It must have been created with [DGL_Graphics_CreateRenderTexture](#dgl_graphics_createrendertexture).
+- mesh (const [DGL_Mesh](Types#dgl_mesh)*) - The mesh to use for drawing.
+- mode ([DGL_DrawMode](Types#dgl_drawmode)) - The drawing mode to use.
+- renderTexture (const [DGL_Texture](Types#dgl_texture)*) - The texture to draw to. It must have been created with [DGL_Graphics_CreateRenderTexture](#dgl_graphics_createrendertexture).
 
 ### Return
 
@@ -1066,7 +1070,7 @@ DGL_Graphics_FinishDrawing();
 - [DGL_Graphics_CreateRenderTexture](#dgl_graphics_createrendertexture)
 - [DGL_Graphics_ClearRenderTexture](#dgl_graphics_clearrendertexture)
 - [DGL_Graphics_DrawMesh](#dgl_graphics_drawmesh)
-- [DGL_DrawMode](Types/#dgl_drawmode)
+- [DGL_DrawMode](Types#dgl_drawmode)
 
 ----------------------------
 
@@ -1218,7 +1222,7 @@ void DGL_Graphics_SetCB_ShaderVec4(const DGL_Color& vector)
 
 ### Parameters
 
-- vector (const [DGL_Color](Types/#dgl_color)&) - A [DGL_Color](Types/#dgl_color) containing the four values to send to the shaders. They don't need to be a color. This is called `shaderVec4` in the constant buffer.
+- vector (const [DGL_Color](Types#dgl_color)&) - A [DGL_Color](Types#dgl_color) containing the four values to send to the shaders. They don't need to be a color. This is called `shaderVec4` in the constant buffer.
 
 ### Return
 
@@ -1250,7 +1254,7 @@ void DGL_Graphics_SetCB_TextureOffset(const DGL_Vec2& textureOffset)
 
 ### Parameters
 
-- textureOffset (const [DGL_Vec2](Types/#dgl_vec2)&) - A [DGL_Vec2](Types/#dgl_vec2) containing the texture offset coordinates to use.
+- textureOffset (const [DGL_Vec2](Types#dgl_vec2)&) - A [DGL_Vec2](Types#dgl_vec2) containing the texture offset coordinates to use.
 
 ### Return
 
@@ -1265,7 +1269,7 @@ DGL_Graphics_SetCB_TextureOffset(texOffset);
 
 ## Related
 
-- [DGL_Vec2](Types/#dgl_vec2)
+- [DGL_Vec2](Types#dgl_vec2)
 
 ---------------------------
 
@@ -1281,7 +1285,7 @@ void DGL_Graphics_SetCB_TintColor(const DGL_Color& color)
 
 ### Parameters
 
-- color (const [DGL_Color](Types/#dgl_color)&) - A [DGL_Color](Types/#dgl_color) containing the color to set the tint to.
+- color (const [DGL_Color](Types#dgl_color)&) - A [DGL_Color](Types#dgl_color) containing the color to set the tint to.
 
 ### Return
 
@@ -1296,7 +1300,7 @@ DGL_Graphics_SetCB_TintColor(color);
 
 ## Related
 
-- [DGL_Color](Types/#dgl_color)
+- [DGL_Color](Types#dgl_color)
 
 ----------------------------------
 
@@ -1314,8 +1318,8 @@ void DGL_Graphics_SetCB_TransformData(const DGL_Vec2& position, const DGL_Vec2& 
 
 ### Parameters
 
-- position (const [DGL_Vec2](Types/#dgl_vec2)&) - A [DGL_Vec2](Types/#dgl_vec2) containing the world position.
-- scale (const [DGL_Vec2](Types/#dgl_vec2)&) - A [DGL_Vec2](Types/#dgl_vec2) containing the scale in the X and Y directions.
+- position (const [DGL_Vec2](Types#dgl_vec2)&) - A [DGL_Vec2](Types#dgl_vec2) containing the world position.
+- scale (const [DGL_Vec2](Types#dgl_vec2)&) - A [DGL_Vec2](Types#dgl_vec2) containing the scale in the X and Y directions.
 - rotationRadians (float) - The rotation, in radians.
 
 ### Return
@@ -1333,7 +1337,7 @@ DGL_Graphics_SetCB_TransformData(position, scale, rotationDegrees * 3.14159265f 
 
 ## Related
 
-- [DGL_Vec2](Types/#dgl_vec2)
+- [DGL_Vec2](Types#dgl_vec2)
 
 -------------------------------
 
@@ -1351,7 +1355,7 @@ void DGL_Graphics_SetCB_TransformMatrix(const DGL_Mat4& transformationMatrix)
 
 ### Parameters
 
-- transformationMatrix (const [DGL_Mat4](Types/#dgl_mat4)&) - A [DGL_Mat4](Types/#dgl_mat4) containing the transformation matrix to use.
+- transformationMatrix (const [DGL_Mat4](Types#dgl_mat4)&) - A [DGL_Mat4](Types#dgl_mat4) containing the transformation matrix to use.
 
 ### Return
 
@@ -1372,7 +1376,7 @@ DGL_Graphics_SetCB_TransformMatrix(matrix);
 
 ## Related
 
-- [DGL_Mat4](Types/#dgl_mat4)
+- [DGL_Mat4](Types#dgl_mat4)
 
 -------------------------------
 
@@ -1390,7 +1394,7 @@ void DGL_Graphics_SetConstantBuffer(const DGL_ConstantBuffer& data)
 
 ### Parameters
 
-- data (const [DGL_ConstantBuffer](Types/#dgl_constantbuffer)&) - A [DGL_ConstantBuffer](Types/#dgl_constantbuffer) containing the data to send to the shaders.
+- data (const [DGL_ConstantBuffer](Types#dgl_constantbuffer)&) - A [DGL_ConstantBuffer](Types#dgl_constantbuffer) containing the data to send to the shaders.
 
 ### Return
 
@@ -1417,4 +1421,4 @@ DGL_Camera_SetPosition(DGL_Camera_GetPosition());
 
 ## Related
 
-- [DGL_ConstantBuffer](Types/#dgl_constantbuffer)
+- [DGL_ConstantBuffer](Types#dgl_constantbuffer)

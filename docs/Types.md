@@ -36,7 +36,7 @@ These values are used to specify the type of blending used when drawing overlapp
 
 ## Related
 
-- [DGL_Graphics_SetBlendMode](Graphics/#dgl_graphics_setblendmode)
+- [DGL_Graphics_SetBlendMode](Graphics#dgl_graphics_setblendmode)
 
 --------------------------
 
@@ -53,10 +53,10 @@ This struct is used to pass RGBA color data to functions. Color values should be
 
 ## Related
 
-- [DGL_Graphics_SetBackgroundColor](Graphics/#dgl_graphics_setbackgroundcolor)
-- [DGL_Graphics_SetCB_TintColor](Graphics/#dgl_graphics_setcb_tintcolor)
-- [DGL_Graphics_AddVertex](Graphics/#dgl_graphics_addvertex)
-- [DGL_Graphics_ClearRenderTexture](Graphics/#dgl_graphics_clearrendertexture)
+- [DGL_Graphics_SetBackgroundColor](Graphics#dgl_graphics_setbackgroundcolor)
+- [DGL_Graphics_SetCB_TintColor](Graphics#dgl_graphics_setcb_tintcolor)
+- [DGL_Graphics_AddVertex](Graphics#dgl_graphics_addvertex)
+- [DGL_Graphics_ClearRenderTexture](Graphics#dgl_graphics_clearrendertexture)
 
 --------------------------
 
@@ -78,8 +78,8 @@ The struct must match the data in the vertex shader, so don't modify it unless y
 
 ## Related
 
-- [DGL_Graphics_SetConstantBuffer](Graphics/#dgl_graphics_setconstantbuffer)
-- [DGL_Graphics_LoadVertexShader](Graphics/#dgl_graphics_loadvertexshader)
+- [DGL_Graphics_SetConstantBuffer](Graphics#dgl_graphics_setconstantbuffer)
+- [DGL_Graphics_LoadVertexShader](Graphics#dgl_graphics_loadvertexshader)
 
 --------------------------
 
@@ -96,14 +96,14 @@ These values are used to specify the draw mode to use when interpreting a mesh's
 
 ## Related
 
-- [DGL_Graphics_DrawMesh](Graphics/#dgl_graphics_drawmesh)
-- [DGL_Graphics_DrawMeshToTexture](Graphics/#dgl_graphics_drawmeshtotexture)
+- [DGL_Graphics_DrawMesh](Graphics#dgl_graphics_drawmesh)
+- [DGL_Graphics_DrawMeshToTexture](Graphics#dgl_graphics_drawmeshtotexture)
 
 --------------------------
 
 # DGL_GamepadAxis
 
-These values are used with [DGL_Input_GetGamepadAxis](Input/#dgl_input_getgamepadaxis) to specify which stick direction or trigger to check.
+These values are used with [DGL_Input_GetGamepadAxis](Input#dgl_input_getgamepadaxis) to specify which stick direction or trigger to check.
 
 ## Enum Values
 
@@ -116,7 +116,7 @@ These values are used with [DGL_Input_GetGamepadAxis](Input/#dgl_input_getgamepa
 
 ## Related
 
-- [DGL_Input_GetGamepadAxis](Input/#dgl_input_getgamepadaxis)
+- [DGL_Input_GetGamepadAxis](Input#dgl_input_getgamepadaxis)
 
 --------------------------
 
@@ -144,15 +144,17 @@ These values are used with the DGL_Input gamepad functions to specify which butt
 
 ## Related
 
-- [DGL_Input_GamepadButtonDown](Input/#dgl_input_gamepadbuttondown)
-- [DGL_Input_GamepadButtonReleased](Input/#dgl_input_gamepadbuttonreleased)
-- [DGL_Input_GamepadButtonTriggered](Input/#dgl_input_gamepadbuttontriggered)
+- [DGL_Input_GamepadButtonDown](Input#dgl_input_gamepadbuttondown)
+- [DGL_Input_GamepadButtonReleased](Input#dgl_input_gamepadbuttonreleased)
+- [DGL_Input_GamepadButtonTriggered](Input#dgl_input_gamepadbuttontriggered)
 
 --------------------------
 
 # DGL_KeyCode
 
 These values are used with the DGL_Input key functions to specify which key or mouse button to check. Letter and number keys can also be specified with their uppercase character, such as `'A'` or `'1'`.
+
+Letters, numbers, and punctuation are named after the keys on a US keyboard, and refer to the position of the key. On other keyboard layouts the key in that position can have a different label. For example, `DGL_KEY_Q` is the key labeled A on a French (AZERTY) keyboard. This keeps controls like WASD in the same place on every keyboard.
 
 ## Enum Values
 
@@ -181,10 +183,10 @@ Modifier keys
 - DGL_KEY_LEFT_CONTROL
 - DGL_KEY_RIGHT_CONTROL
 - DGL_KEY_ALT - Either alt key.
-- DGL_KEY_LEFT_ALT
-- DGL_KEY_RIGHT_ALT
-- DGL_KEY_LEFT_SUPER - The left Windows key.
-- DGL_KEY_RIGHT_SUPER - The right Windows key.
+- DGL_KEY_LEFT_ALT - The left alt key (Option on a Mac).
+- DGL_KEY_RIGHT_ALT - The right alt key (Option on a Mac).
+- DGL_KEY_LEFT_SUPER - The left Windows key (Command on a Mac).
+- DGL_KEY_RIGHT_SUPER - The right Windows key (Command on a Mac).
 
 Other keys
 - DGL_KEY_SPACE
@@ -229,10 +231,10 @@ Number pad
 
 ## Related
 
-- [DGL_Input_KeyDown](Input/#dgl_input_keydown)
-- [DGL_Input_KeyReleased](Input/#dgl_input_keyreleased)
-- [DGL_Input_KeyTriggered](Input/#dgl_input_keytriggered)
-- [DGL_Input_LastKeyTriggered](Input/#dgl_input_lastkeytriggered)
+- [DGL_Input_KeyDown](Input#dgl_input_keydown)
+- [DGL_Input_KeyReleased](Input#dgl_input_keyreleased)
+- [DGL_Input_KeyTriggered](Input#dgl_input_keytriggered)
+- [DGL_Input_LastKeyTriggered](Input#dgl_input_lastkeytriggered)
 
 --------------------------
 
@@ -246,7 +248,7 @@ A 4x4 matrix used to pass data to functions. The first index is the row and the 
 
 ## Related
 
-- [DGL_Graphics_SetCB_TransformMatrix](Graphics/#dgl_graphics_setcb_transformmatrix)
+- [DGL_Graphics_SetCB_TransformMatrix](Graphics#dgl_graphics_setcb_transformmatrix)
 - [DGL_ConstantBuffer](#dgl_constantbuffer)
 
 --------------------------
@@ -257,9 +259,9 @@ This is the type used for mesh data. You will only be working with pointers to t
 
 ## Related
 
-- [DGL_Graphics_EndMesh](Graphics/#dgl_graphics_endmesh)
-- [DGL_Graphics_FreeMesh](Graphics/#dgl_graphics_freemesh)
-- [DGL_Graphics_DrawMesh](Graphics/#dgl_graphics_drawmesh)
+- [DGL_Graphics_EndMesh](Graphics#dgl_graphics_endmesh)
+- [DGL_Graphics_FreeMesh](Graphics#dgl_graphics_freemesh)
+- [DGL_Graphics_DrawMesh](Graphics#dgl_graphics_drawmesh)
 
 --------------------------
 
@@ -269,9 +271,9 @@ This is the type used for custom pixel shaders. You will only be working with po
 
 ## Related
 
-- [DGL_Graphics_LoadPixelShader](Graphics/#dgl_graphics_loadpixelshader)
-- [DGL_Graphics_FreePixelShader](Graphics/#dgl_graphics_freepixelshader)
-- [DGL_Graphics_SetCustomPixelShader](Graphics/#dgl_graphics_setcustompixelshader)
+- [DGL_Graphics_LoadPixelShader](Graphics#dgl_graphics_loadpixelshader)
+- [DGL_Graphics_FreePixelShader](Graphics#dgl_graphics_freepixelshader)
+- [DGL_Graphics_SetCustomPixelShader](Graphics#dgl_graphics_setcustompixelshader)
 
 --------------------------
 
@@ -281,39 +283,68 @@ These values are used to specify which pixel shader to use when drawing.
 
 ## Enum Values
 
-- DGL_PSM_DEFAULT - Draw using the default pixel shader, which combines the texture with the color of the mesh.
-- DGL_PSM_CUSTOM - Draw using the last custom pixel shader that was set with [DGL_Graphics_SetCustomPixelShader](Graphics/#dgl_graphics_setcustompixelshader).
+- DGL_PSM_DEFAULT - Draw using the default pixel shader, which combines the texture with the color of the mesh. Pixels with a final alpha value below 0.01 are not drawn, even if the blend mode is `DGL_BM_NONE`.
+- DGL_PSM_CUSTOM - Draw using the last custom pixel shader that was set with [DGL_Graphics_SetCustomPixelShader](Graphics#dgl_graphics_setcustompixelshader).
 
 ## Related
 
-- [DGL_Graphics_SetShaderMode](Graphics/#dgl_graphics_setshadermode)
+- [DGL_Graphics_SetShaderMode](Graphics#dgl_graphics_setshadermode)
 
 --------------------------
 
 # DGL_SysInitInfo
 
-The initialization data DGL needs to create the window. It is passed as a parameter to the [DGL_System_Init](System/#dgl_system_init) function. Every variable has a default value, so you only need to set the ones you want to change.
+The initialization data DGL needs to create the window. It is passed as a parameter to the [DGL_System_Init](System#dgl_system_init) function. Every variable has a default value, so you only need to set the ones you want to change. You can see the default values in the DGL.h header file.
 
 File paths are relative to the working directory. This is the project folder when running from Visual Studio, and usually the folder that contains the executable when running it directly.
 
 ## Struct Members
 
-- windowSize ([DGL_Vec2](#dgl_vec2)) - The width (X) and height (Y) of the window. This is the size of the drawable area, not including the title bar and borders. The window will have more pixels than this if the display scale is above 100% (see [DGL_Window_GetSize](Window/#dgl_window_getsize)). When `fullscreen` is true the size of the monitor is used instead, and this is the size the window will have if it is changed to a normal window. The default is 1024 by 768. It can be changed later with [DGL_Window_SetSize](Window/#dgl_window_setsize) or [DGL_Window_SetSizeAndPosition](Window/#dgl_window_setsizeandposition).
-- maxFrameRate (unsigned int) - The maximum number of frames per second that the framerate controller should allow. The default is 0, which means there is no maximum. When `vsync` is true, the framerate also can't be higher than the monitor's refresh rate.
-- windowTitle (const char*) - The text to be shown in the title bar of the window. The default is `"DGL"`.
-- createConsole (bool) - Use true to create a console window along with the game window. The console will display output from `stdout` and `stderr`, including `printf` output. This only has an effect on Windows. The default is false.
-- fullscreen (bool) - Use true to create a fullscreen window on the primary monitor, or false for a normal window. The default is false. It can be changed later with [DGL_Window_SetFullscreen](Window/#dgl_window_setfullscreen).
-- resizable (bool) - Use true to allow the user to resize the window, or false to keep it at a fixed size. The default is true. It can be changed later with [DGL_Window_SetResizable](Window/#dgl_window_setresizable).
-- decorated (bool) - Use true to show the title bar and borders, or false for a borderless window. The default is true. It can be changed later with [DGL_Window_SetDecorated](Window/#dgl_window_setdecorated).
-- windowIconFile (const char*) - The path to an image file (such as a .png) to use for the window title bar icon. The default is NULL, which uses the default icon. Window icons are not supported on macOS or on Linux systems that use Wayland.
-- defaultPixelShader (const char*) - The name of the default pixel shader file. It must be in the folder specified in `defaultShaderPath`. The default is `"PixelShader.frag"`.
-- defaultVertexShader (const char*) - The name of the default vertex shader file. It must be in the folder specified in `defaultShaderPath`. The default is `"VertexShader.vert"`.
-- defaultShaderPath (const char*) - The path to the folder that contains the default shader files. The default is `"shaders/"`.
-- vsync (bool) - Use true for frames to wait for the monitor to be ready (vertical sync), or false to show frames as soon as they are finished, which can cause tearing. The default is false. It can be changed later with [DGL_Graphics_SetVsync](Graphics/#dgl_graphics_setvsync).
+- windowSize ([DGL_Vec2](#dgl_vec2)) 
+    - The width (X) and height (Y) of the window. This is the size of the drawable area, not including the title bar and borders. The window will have more pixels than this if the display scale is above 100% (see [DGL_Window_GetSize](Window#dgl_window_getsize)). When `fullscreen` is true the size of the monitor is used instead, and this is the size the window will have if it is changed to a normal window. 
+    - The default is 1024 by 768. 
+    - This setting can be changed later with [DGL_Window_SetSize](Window#dgl_window_setsize) or [DGL_Window_SetSizeAndPosition](Window#dgl_window_setsizeandposition).
+- maxFrameRate (unsigned int) 
+    - The maximum number of frames per second that the framerate controller should allow. When `vsync` is true, the framerate also can't be higher than the monitor's refresh rate.
+    - The default is 0, which means there is no maximum. 
+- windowTitle (const char*) 
+    - The text to be shown in the title bar of the window. 
+    - The default is `"DGL"`.
+- createConsole (bool) 
+    - Use true to create a console window along with the game window. The console will display output from `stdout` and `stderr`, including `printf` output. This only has an effect on Windows. 
+    - The default is false.
+- fullscreen (bool) 
+    - Use true to create a fullscreen window on the primary monitor, or false for a normal window. 
+    - The default is false. 
+    - This setting can be changed later with [DGL_Window_SetFullscreen](Window#dgl_window_setfullscreen).
+- resizable (bool) 
+    - Use true to allow the user to resize the window, or false to keep it at a fixed size. 
+    - The default is true. 
+    - This setting can be changed later with [DGL_Window_SetResizable](Window#dgl_window_setresizable).
+- decorated (bool) 
+    - Use true to show the title bar and borders, or false for a borderless window. 
+    - The default is true. 
+    - This setting can be changed later with [DGL_Window_SetDecorated](Window#dgl_window_setdecorated).
+- windowIconFile (const char*) 
+    - The path to an image file (such as a .png) to use for the window title bar icon. Window icons are not supported on macOS or on Linux systems that use Wayland.
+    - The default is NULL, which uses the default icon. 
+- defaultPixelShader (const char*) 
+    - The name of the default pixel shader file. It must be in the folder specified in `defaultShaderPath`. 
+    - The default is `"PixelShader.frag"`.
+- defaultVertexShader (const char*) 
+    - The name of the default vertex shader file. It must be in the folder specified in `defaultShaderPath`.
+    - The default is `"VertexShader.vert"`.
+- defaultShaderPath (const char*) 
+    - The path to the folder that contains the default shader files. 
+    - The default is `"shaders/"`.
+- vsync (bool) 
+    - Use true for frames to wait for the monitor to be ready (vertical sync), or false to show frames as soon as they are finished, which can cause tearing. 
+    - The default is false. 
+    - This setting can be changed later with [DGL_Graphics_SetVsync](Graphics#dgl_graphics_setvsync).
 
 ## Related
 
-- [DGL_System_Init](System/#dgl_system_init)
+- [DGL_System_Init](System#dgl_system_init)
 
 --------------------------
 
@@ -323,11 +354,11 @@ This is the type used for texture data. You will only be working with pointers t
 
 ## Related
 
-- [DGL_Graphics_LoadTexture](Graphics/#dgl_graphics_loadtexture)
-- [DGL_Graphics_LoadTextureFromMemory](Graphics/#dgl_graphics_loadtexturefrommemory)
-- [DGL_Graphics_CreateRenderTexture](Graphics/#dgl_graphics_createrendertexture)
-- [DGL_Graphics_FreeTexture](Graphics/#dgl_graphics_freetexture)
-- [DGL_Graphics_SetTexture](Graphics/#dgl_graphics_settexture)
+- [DGL_Graphics_LoadTexture](Graphics#dgl_graphics_loadtexture)
+- [DGL_Graphics_LoadTextureFromMemory](Graphics#dgl_graphics_loadtexturefrommemory)
+- [DGL_Graphics_CreateRenderTexture](Graphics#dgl_graphics_createrendertexture)
+- [DGL_Graphics_FreeTexture](Graphics#dgl_graphics_freetexture)
+- [DGL_Graphics_SetTexture](Graphics#dgl_graphics_settexture)
 
 --------------------------
 
@@ -344,7 +375,7 @@ These values are used to specify the behavior when a texture is sampled outside 
 
 ## Related
 
-- [DGL_Graphics_SetTextureSamplerData](Graphics/#dgl_graphics_settexturesamplerdata)
+- [DGL_Graphics_SetTextureSamplerData](Graphics#dgl_graphics_settexturesamplerdata)
 
 --------------------------
 
@@ -359,7 +390,7 @@ These values are used to specify the type of sampling to use when drawing textur
 
 ## Related
 
-- [DGL_Graphics_SetTextureSamplerData](Graphics/#dgl_graphics_settexturesamplerdata)
+- [DGL_Graphics_SetTextureSamplerData](Graphics#dgl_graphics_settexturesamplerdata)
 
 --------------------------
 
@@ -384,9 +415,9 @@ This is the type used for custom vertex shaders. You will only be working with p
 
 ## Related
 
-- [DGL_Graphics_LoadVertexShader](Graphics/#dgl_graphics_loadvertexshader)
-- [DGL_Graphics_FreeVertexShader](Graphics/#dgl_graphics_freevertexshader)
-- [DGL_Graphics_SetCustomVertexShader](Graphics/#dgl_graphics_setcustomvertexshader)
+- [DGL_Graphics_LoadVertexShader](Graphics#dgl_graphics_loadvertexshader)
+- [DGL_Graphics_FreeVertexShader](Graphics#dgl_graphics_freevertexshader)
+- [DGL_Graphics_SetCustomVertexShader](Graphics#dgl_graphics_setcustomvertexshader)
 
 --------------------------
 
@@ -397,8 +428,8 @@ These values are used to specify which vertex shader to use when drawing.
 ## Enum Values
 
 - DGL_VSM_DEFAULT - Draw using the default vertex shader.
-- DGL_VSM_CUSTOM - Draw using the last custom vertex shader that was set with [DGL_Graphics_SetCustomVertexShader](Graphics/#dgl_graphics_setcustomvertexshader).
+- DGL_VSM_CUSTOM - Draw using the last custom vertex shader that was set with [DGL_Graphics_SetCustomVertexShader](Graphics#dgl_graphics_setcustomvertexshader).
 
 ## Related
 
-- [DGL_Graphics_SetShaderMode](Graphics/#dgl_graphics_setshadermode)
+- [DGL_Graphics_SetShaderMode](Graphics#dgl_graphics_setshadermode)

@@ -1,6 +1,12 @@
 # Creating a New Visual Studio Project to Use the DGL
 
-These instructions will cover creating a Visual Studio 2022 project using C++ and setting it up to use the DGL files. It uses the DGL folder with the header and library files, which can be found on the [Releases](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/releases) page. 
+**IMPORTANT NOTE:** ***This page is out of date and will be updated in the future***
+
+These instructions will cover creating a Visual Studio 2022 project using C++ and setting it up to use the DGL files. It uses the DGL folder with the header and library files, which can be found on the [Releases](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/releases) page. You need version 2.0.0 or later, since earlier versions work differently and don't include the `shaders` folder.
+
+The steps are the same in Visual Studio 2026, but some windows may look different from the screenshots, and the solution file may have the extension `.slnx` instead of `.sln`.
+
+You don't need to build DGL to use it. If you want to change the library itself, see the [instructions in the repository](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library#digipen-graphics-library).
 
 This is, of course, not the only way to organize a project: if you want to organize your files in a different way, simply change the relevant settings that are listing specific files and folders.
 
@@ -55,18 +61,18 @@ Contents:
 
 Now that we have our project, we need to change some settings. 
 
-1. Double-click on the .sln file to open the solution, then right-click on the project name to open the project property settings. 
+- Double-click on the .sln file to open the solution, then right-click on the project name to open the project property settings. 
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture11a.png" height=300 alt="Screenshot" vspace=20>
 
-2. Make sure that the "Configuration" setting is set to "All Configurations" and the "Platform" setting is set to "All Platforms".
+- Make sure that the "Configuration" setting is set to "All Configurations" and the "Platform" setting is set to "All Platforms".
     - DGL only supports 64-bit programs, so when you build your project make sure that **`x64`** is selected in the Visual Studio toolbar, not `x86`.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture12.png" height=300 alt="Screenshot" vspace=20>
 
 ### Include Directory
 
-2. The first thing we will do is add the directories needed to find the DGL files. We'll start with the directory to look in for includes.
+- The first thing we will do is add the directories needed to find the DGL files. We'll start with the directory to look in for includes.
     - Click on the ***VC++ Directories*** section. 
     - For the ***Include Directories*** option, click on the drop-down arrow on the right end of the field, and open the edit window. 
 
@@ -85,7 +91,7 @@ Now that we have our project, we need to change some settings.
 
 ### Library Directory
 
-2. Next we need to set the directory to look in for library files.
+- Next we need to set the directory to look in for library files.
     - Edit the ***Library Directories*** option and add the following text: **`$(SolutionDir)DGL\lib\$(Platform)`**
     - Again, make sure that the box at the bottom of the edit window labeled ***Inherit from parent or project defaults*** is checked.
     - This tells the project to look for library files in the `DGL\lib\x64` folder in the same directory as the solution file.
@@ -96,18 +102,18 @@ Now that we have our project, we need to change some settings.
 
 ### Entry Point
 
-3. Expand the ***Linker*** list and click on the ***Advanced*** section. Edit the ***Entry Point*** option and enter **`mainCRTStartup`**. 
+1. Expand the ***Linker*** list and click on the ***Advanced*** section. Edit the ***Entry Point*** option and enter **`mainCRTStartup`**. 
     - Programs made with the ***Windows Desktop Application*** option normally start with a function called `wWinMain`. This setting lets the program use a standard `main` function instead, without opening a console window.
 
-4. Click on the ***Apply*** button to save the settings so far. 
+2. Click on the ***Apply*** button to save the settings so far. 
 
-5. In the ***Configuration*** drop-down, select **`Debug`**. Now we will be editing settings that only apply when building in Debug mode.
+3. In the ***Configuration*** drop-down, select **`Debug`**. Now we will be editing settings that only apply when building in Debug mode.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture15.png" height=300 alt="Screenshot" vspace=20>
 
 ### Linker Input
 
-6. Expand the ***Linker*** list and click on the ***Input*** section. 
+- Expand the ***Linker*** list and click on the ***Input*** section. 
     - Click on the drop-down arrow in the ***Additional Dependencies*** option to open the edit window. 
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture15a.png" height=300 alt="Screenshot" vspace=20>
@@ -120,7 +126,7 @@ Now that we have our project, we need to change some settings.
     - Click on the ***OK*** button to go back to the properties window, then click on the ***Apply*** button to save the changes.
     - The ***Additional Dependencies*** option should now show **`DGL_d.lib;%(AdditionalDependencies)`**.
 
-7. Change the ***Configuration*** setting to **`Release`**, then edit the ***Additional Dependencies*** field again.
+- Change the ***Configuration*** setting to **`Release`**, then edit the ***Additional Dependencies*** field again.
     - This time enter **`DGL.lib`**. This is the Release version of the library file.     
     - Again, make sure that the box at the bottom of the edit window labeled ***Inherit from parent or project defaults*** is checked.
 
@@ -131,7 +137,7 @@ Now that we have our project, we need to change some settings.
 
 ### Post-Build Events
 
-8. Change the ***Configuration*** setting back to **`Debug`**. Expand the ***Build Events*** list and click on the ***Post-Build Event*** section.
+- Change the ***Configuration*** setting back to **`Debug`**. Expand the ***Build Events*** list and click on the ***Post-Build Event*** section.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture18.png" height=300 alt="Screenshot" vspace=20>
 
@@ -145,7 +151,7 @@ Now that we have our project, we need to change some settings.
         - *Putting the assets in the same folder as the game project lets the relative path work when you run your program from inside Visual Studio. Copying the assets into the output directory is useful for when you want to run the executable directly.*
     - Click on the ***Apply*** button to save the setting.
 
-9. Change the ***Configuration*** setting back to **`Release`** and edit the ***Command Line*** field again. 
+- Change the ***Configuration*** setting back to **`Release`** and edit the ***Command Line*** field again. 
     - Enter the following text: **`xcopy "$(SolutionDir)DGL\lib\$(Platform)\DGL.dll" "$(OutDir)" /s /r /y /q`** 
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture19.png" height=300 alt="Screenshot" vspace=20>
@@ -156,17 +162,17 @@ Now that we have our project, we need to change some settings.
 
 ### Character Set
 
-10. Change the ***Configuration*** setting to ***All Configurations*** and click on the ***Advanced*** section. Change the ***Character Set*** setting to ***Use Multi-Byte Character Set***.
+- Change the ***Configuration*** setting to ***All Configurations*** and click on the ***Advanced*** section. Change the ***Character Set*** setting to ***Use Multi-Byte Character Set***.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture20.png" height=300 alt="Screenshot" vspace=20>
 
 ### Warnings as Errors
 
-1. Click on the ***C/C++*** list, and change ***Treat Warnings as Errors*** to Yes.
+- Click on the ***C/C++*** list, and change ***Treat Warnings as Errors*** to Yes.
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture21.png" height=300 alt="Screenshot" vspace=20>
 
-11. Click on the ***OK*** button to save and close the property settings window.
+- Click on the ***OK*** button to save and close the property settings window.
 
 ---
 
@@ -187,13 +193,13 @@ Visual Studio creates some files for us by default, and we need to edit some of 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture10.png" height=300 alt="Screenshot" vspace=20>
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture10a.png" height=150 alt="Screenshot" vspace=20 hspace=20>
 
-1. We also should remove the **`framework.h`** file, since we don't need that one either.
+4. We also should remove the **`framework.h`** file, since we don't need that one either.
     - Follow the same process to remove **`framework.h`** from the project.
     - Your file structure should now look like this:
 
     <img src="https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/blob/main/docs/images/new-project/Picture10b.png" height=300 alt="Screenshot" vspace=20>
 
-4. Open the **main.cpp** file. Delete all of the text in the file, and replace it with this:
+5. Open the **main.cpp** file. Delete all of the text in the file, and replace it with this:
 
     ```c++
     #include "DGL.h"

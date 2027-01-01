@@ -32,7 +32,7 @@ DGL_Vec2 DGL_Window_GetMonitorSize(void)
 
 ### Return
 
-- [DGL_Vec2](Types/#dgl_vec2) - This will contain the width of the monitor in the X value and the height in the Y value.
+- [DGL_Vec2](Types#dgl_vec2) - This will contain the width of the monitor in the X value and the height in the Y value.
 
 ## Example
 
@@ -65,7 +65,7 @@ DGL_Vec2 DGL_Window_GetSize(void)
 
 ### Return
 
-- [DGL_Vec2](Types/#dgl_vec2) - This will contain the width of the window in the X value and the height in the Y value.
+- [DGL_Vec2](Types#dgl_vec2) - This will contain the width of the window in the X value and the height in the Y value.
 
 ## Example
 
@@ -147,7 +147,7 @@ if (DGL_Input_KeyTriggered(DGL_KEY_F11))
 
 # DGL_Window_SetDecorated
 
-Shows or hides the title bar and borders of the window. The starting value is set with the `decorated` variable in [DGL_SysInitInfo](Types/#dgl_sysinitinfo).
+Shows or hides the title bar and borders of the window. The starting value is set with the `decorated` variable in [DGL_SysInitInfo](Types#dgl_sysinitinfo).
 
 ## Function
 
@@ -172,7 +172,7 @@ DGL_Window_SetDecorated(false);
 ## Related
 
 - [DGL_Window_SetResizable](#dgl_window_setresizable)
-- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
+- [DGL_SysInitInfo](Types#dgl_sysinitinfo)
 
 --------------------------
 
@@ -180,7 +180,7 @@ DGL_Window_SetDecorated(false);
 
 Makes the window fullscreen on its current monitor, or returns it to a normal window. A fullscreen window uses the current resolution of the monitor. When returning to a normal window, the previous size and position are restored.
 
-The starting value is set with the `fullscreen` variable in [DGL_SysInitInfo](Types/#dgl_sysinitinfo).
+The starting value is set with the `fullscreen` variable in [DGL_SysInitInfo](Types#dgl_sysinitinfo).
 
 ## Function
 
@@ -205,13 +205,13 @@ DGL_Window_SetFullscreen(true);
 ## Related
 
 - [DGL_Window_IsFullscreen](#dgl_window_isfullscreen)
-- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
+- [DGL_SysInitInfo](Types#dgl_sysinitinfo)
 
 --------------------------
 
 # DGL_Window_SetResizable
 
-Sets whether the user can resize the window. The size can still be changed with [DGL_Window_SetSize](#dgl_window_setsize). The starting value is set with the `resizable` variable in [DGL_SysInitInfo](Types/#dgl_sysinitinfo).
+Sets whether the user can resize the window. The size can still be changed with [DGL_Window_SetSize](#dgl_window_setsize). The starting value is set with the `resizable` variable in [DGL_SysInitInfo](Types#dgl_sysinitinfo).
 
 ## Function
 
@@ -237,7 +237,7 @@ DGL_Window_SetResizable(false);
 
 - [DGL_Window_SetDecorated](#dgl_window_setdecorated)
 - [DGL_Window_SetSize](#dgl_window_setsize)
-- [DGL_SysInitInfo](Types/#dgl_sysinitinfo)
+- [DGL_SysInitInfo](Types#dgl_sysinitinfo)
 
 --------------------------
 
