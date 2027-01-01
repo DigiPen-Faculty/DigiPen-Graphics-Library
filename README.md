@@ -1,15 +1,17 @@
 # DigiPen Graphics Library
 
-This is a simple cross-platform library to handle input, graphics, and the application window. 
+This is a simple cross-platform library to handle input, graphics, and the application window. Documentation can be found on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) or in the [docs folder](./docs/).
 
 A zip file with the current version of the library files can be found on the [Releases](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/releases) page. 
 
+Feel free to create issues for bug reports or feature requests, or to submit pull requests, either for the code or for the documentation.
+
 The repository is structured as follows:
-- The header, `.DLL`, and `.lib` files can be found in the [DGL folder](./DGL/). The current released version of this folder is on the [Releases](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/releases) page. 
-- The [DGL Template Project](./DGL_Template_Project/) is set up to access the files in the DGL folder and can be used as an example of Visual Studio project settings. There is also a documentation page on [creating new Visual Studio projects](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki/Visual-Studio-Projects).
-- The [DigiPen Graphics Library folder](./DigiPen_Graphics_Library/) contains the source code for the DGL. 
-- `DGL.sln` in the root folder is a solution which contains both the template and the DGL projects.
-- `CMakeLists.txt` in the root folder builds the DGL, the template, and the test program on Windows, Linux, and macOS.
+- The [DGL Test folder](./DGL_Template_Project/) contains a Visual Studio project with various development tests. It can also be used as an example for setting up a Visual Studio project that uses DGL.
+- The [DigiPen Graphics Library folder](./DigiPen_Graphics_Library/) contains the source code for the DGL and a Visual Studio project. 
+- The [docs folder](.docs/) contains a copy of the documentation, which is also available on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) tab of the GitHub repository website. 
+- `DGL.sln` in the root folder is a Visual Studio solution which contains both the template and the DGL projects.
+- `CMakeLists.txt` in the root folder builds the DGL and the test program on Windows, Linux, and macOS.
 
 ## Building with CMake (Windows, Linux, and macOS)
 
@@ -70,6 +72,4 @@ clang++ -std=c++20 main.cpp -IDGL/inc -LDGL/lib/macos -lDGL -Wl,-rpath,@executab
 - On high resolution displays, Windows (with a display scale above 100%), macOS (Retina), and Wayland make the window larger and draw it with more pixels. Window sizes, mouse positions, and world coordinates aren't affected, but lines look thinner because they are always one pixel wide. X11 (Linux) doesn't make the window larger, so it looks smaller on these displays.
 - `DGL_System_GetNativeWindowHandle()` returns NULL outside Windows.
 
-Documentation can be found on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) or in the [docs folder](./docs/).
 
-Feel free to create issues for bug reports or feature requests, or to submit pull requests, either for the code or for the documentation.
