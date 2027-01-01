@@ -182,7 +182,7 @@ Modifier keys
 - DGL_KEY_CONTROL - Either control key.
 - DGL_KEY_LEFT_CONTROL
 - DGL_KEY_RIGHT_CONTROL
-- DGL_KEY_ALT - Either alt key.
+- DGL_KEY_ALT - Either alt key (Option on a Mac).
 - DGL_KEY_LEFT_ALT - The left alt key (Option on a Mac).
 - DGL_KEY_RIGHT_ALT - The right alt key (Option on a Mac).
 - DGL_KEY_LEFT_SUPER - The left Windows key (Command on a Mac).

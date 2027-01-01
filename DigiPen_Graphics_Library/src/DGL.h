@@ -222,7 +222,7 @@ typedef enum
     DGL_KEY_ENTER = 0x0D,
     DGL_KEY_SHIFT = 0x10,   // Either shift key
     DGL_KEY_CONTROL = 0x11, // Either control key
-    DGL_KEY_ALT = 0x12,     // Either alt key
+    DGL_KEY_ALT = 0x12,     // Either alt key (Option key on a Mac)
     DGL_KEY_PAUSE = 0x13,
     DGL_KEY_CAPS_LOCK = 0x14,
     DGL_KEY_ESCAPE = 0x1B,
@@ -247,8 +247,8 @@ typedef enum
     DGL_KEY_P, DGL_KEY_Q, DGL_KEY_R, DGL_KEY_S, DGL_KEY_T, DGL_KEY_U, DGL_KEY_V, DGL_KEY_W,
     DGL_KEY_X, DGL_KEY_Y, DGL_KEY_Z,
 
-    DGL_KEY_LEFT_SUPER = 0x5B,  // Left Windows key
-    DGL_KEY_RIGHT_SUPER = 0x5C, // Right Windows key
+    DGL_KEY_LEFT_SUPER = 0x5B,  // Left Windows key (left Command key on a Mac)
+    DGL_KEY_RIGHT_SUPER = 0x5C, // Right Windows key (right Command key on a Mac)
     DGL_KEY_MENU = 0x5D,
 
     DGL_KEY_NUMPAD_0 = 0x60,
@@ -272,8 +272,8 @@ typedef enum
     DGL_KEY_RIGHT_SHIFT = 0xA1,
     DGL_KEY_LEFT_CONTROL = 0xA2,
     DGL_KEY_RIGHT_CONTROL = 0xA3,
-    DGL_KEY_LEFT_ALT = 0xA4,
-    DGL_KEY_RIGHT_ALT = 0xA5,
+    DGL_KEY_LEFT_ALT = 0xA4,    // Left alt key (left Option key on a Mac)
+    DGL_KEY_RIGHT_ALT = 0xA5,   // Right alt key (right Option key on a Mac)
 
     DGL_KEY_SEMICOLON = 0xBA, 
     DGL_KEY_EQUAL = 0xBB,
@@ -282,9 +282,9 @@ typedef enum
     DGL_KEY_PERIOD = 0xBE,
     DGL_KEY_SLASH = 0xBF,           // /
     DGL_KEY_GRAVE_ACCENT = 0xC0,    // `
-    DGL_KEY_LEFT_BRACKET = 0xDB,
+    DGL_KEY_LEFT_BRACKET = 0xDB,    // [
     DGL_KEY_BACKSLASH = 0xDC,       // \ (backslash)
-    DGL_KEY_RIGHT_BRACKET = 0xDD,
+    DGL_KEY_RIGHT_BRACKET = 0xDD,   // ]
     DGL_KEY_APOSTROPHE = 0xDE,      // '
 } DGL_KeyCode;
 
@@ -350,8 +350,8 @@ DGL_API bool DGL_System_DoesWindowExist(void);
 // Tells the window to close. After this, DGL_System_DoesWindowExist() will return false.
 DGL_API void DGL_System_CloseWindow(void);
 
-// Returns the native operating system window handle (an HWND), or NULL if there is no window.
 // This is only available on Windows. It will always return NULL on other systems.
+// Returns the native operating system window handle (an HWND), or NULL if there is no window.
 // This is only needed for advanced uses, such as passing the window to another library.
 DGL_API void* DGL_System_GetNativeWindowHandle(void);
 
@@ -494,8 +494,8 @@ DGL_API void DGL_Graphics_StartMesh(void);
 // Returns a pointer to the new mesh instance, or NULL if there was a problem.
 DGL_API DGL_Mesh* DGL_Graphics_EndMesh(void);
 
-// Tells the system to complete a mesh with the existing list of vertices, and to treat it as an indexed mesh.
-// Requires an array of indices and the size of the array.
+// Tells the system to complete a mesh with the existing list of vertices, and to treat it 
+// as an indexed mesh. Requires an array of indices and the size of the array.
 // The indices control which vertices are drawn and in what order. 
 // Returns a pointer to the new mesh instance, or NULL if there was a problem.
 DGL_API DGL_Mesh* DGL_Graphics_EndMeshIndexed(unsigned* indices, unsigned indexCount);
@@ -567,6 +567,9 @@ DGL_API void DGL_Graphics_SetConstantBuffer(const DGL_ConstantBuffer& data);
 // Input functions
 //*************************************************************************************************
 
+//-------------------------------------------------------------------------------------------------
+// *** Keyboard & mouse ***************************************************************************
+
 // Returns the change in the mouse scroll wheel from last frame to this frame.
 // Positive values indicate scrolling up, negative values indicate scrolling down.
 DGL_API int DGL_Input_GetMouseScrollDelta(void);
@@ -596,6 +599,9 @@ DGL_API unsigned char DGL_Input_LastKeyTriggered(void);
 
 // Pass in false to hide the mouse cursor and true to display it.
 DGL_API void DGL_Input_ShowCursor(bool show);
+
+//-------------------------------------------------------------------------------------------------
+// *** Gamepad ************************************************************************************
 
 // Returns true if the specified gamepad is connected. 
 // Up to four gamepads can be used, numbered 0 to 3. A gamepad keeps its number until disconnected.
