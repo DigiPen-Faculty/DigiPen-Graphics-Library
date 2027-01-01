@@ -36,6 +36,32 @@ DGL works with two Vulkan drivers on macOS:
 
 If both are installed, DGL uses KosmicKrisp when it is available. To choose a different one, set the `DGL_VULKAN_DEVICE` environment variable to the index of the GPU to use (0, 1, and so on). DGL prints the name of the GPU it chose.
 
+### Packaging a macOS release
+
+On a Mac with Apple silicon, with the setup above, run this from the root folder:
+
+```
+./package_macos.sh
+```
+
+This creates `build/package/DGL-macOS.zip`, which has the header, the shaders, and the release and debug libraries (`libDGL.dylib` and `libDGL_d.dylib`). macOS doesn't use a separate `.lib` file, since programs link to the `.dylib`. The libraries work on macOS 12 and later, and don't support Intel Macs.
+
+### Using the macOS release
+
+Programs that use the release need the Vulkan SDK on the computer, installed with the system global installation option (see [macOS drivers](#macos-drivers)). The libraries aren't notarized by Apple, so macOS may block them after they are downloaded. To allow them, run this in the folder with the unzipped `DGL` folder:
+
+```
+xattr -dr com.apple.quarantine DGL
+```
+
+To build a program from that folder:
+
+```
+cp -R DGL/shaders .
+clang++ -std=c++20 main.cpp -IDGL/inc -LDGL/lib/macos -lDGL -Wl,-rpath,@executable_path/DGL/lib/macos -o game
+./game
+```
+
 ### Platform differences
 
 - The keyboard and mouse checks in the self-test only run on Windows.

@@ -32,6 +32,12 @@ endif()
 if(WIN32 AND NOT DEFINED VCPKG_TARGET_TRIPLET)
     set(VCPKG_TARGET_TRIPLET "x64-windows-static-md" CACHE STRING "")
 endif()
+# Set the oldest version of macOS that DGL supports, both for DGL and for its dependencies.
+# This only affects macOS, and the folder only has settings for Apple silicon.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "12.0" CACHE STRING "")
+if(NOT DEFINED VCPKG_OVERLAY_TRIPLETS)
+    set(VCPKG_OVERLAY_TRIPLETS "${CMAKE_CURRENT_SOURCE_DIR}/cmake/triplets" CACHE STRING "")
+endif()
 
 project(DGL VERSION 2.0.0 LANGUAGES C CXX)
 
@@ -103,6 +109,28 @@ target_link_libraries(DGL PRIVATE
     glfw
     GPUOpen::VulkanMemoryAllocator
 )
+
+# Apple's compiler searches /usr/local/include before "system" include folders, which is how CMake
+# adds these by default. The Vulkan SDK puts its own version of the glslang headers there, and using
+# them with vcpkg's glslang library crashes, so add the folders as normal include folders instead.
+if(APPLE)
+    set_target_properties(DGL PROPERTIES NO_SYSTEM_FROM_IMPORTED ON)
+    # This also turns on warnings for those headers, and the Vulkan Memory Allocator has many of these
+    target_compile_options(DGL PRIVATE -Wno-nullability-completeness)
+endif()
+
+#------------------------------------------------------------------------------------ macOS package
+
+# Lays out the DGL folder for a release, used by package_macos.sh
+if(APPLE)
+    # The installed library looks for the Vulkan loader in its own folder, then where the Vulkan SDK's
+    # system global installation puts it. The library in the build folder uses the SDK it was built with.
+    set_target_properties(DGL PROPERTIES INSTALL_RPATH "@loader_path;/usr/local/lib")
+
+    install(TARGETS DGL LIBRARY DESTINATION lib/macos)
+    install(FILES "${DGL_SRC_DIR}/DGL.h" DESTINATION inc)
+    install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/DGL/shaders" DESTINATION .)
+endif()
 
 #---------------------------------------------------------------------------------------- Programs
 
