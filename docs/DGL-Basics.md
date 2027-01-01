@@ -10,10 +10,9 @@ The DGL header uses C++ features, so your code must be compiled as C++. To run y
 - [Game Loop](#game-loop)
 - [Shutting Down](#shutting-down)
 - [Settings](#settings)
-- [Creating a Mesh](#creating-a-mesh)
-- [Drawing a Mesh Without a Texture](#drawing-a-mesh-without-a-texture)
 - [Loading a Texture](#loading-a-texture)
-- [Drawing a Texture](#drawing-a-texture)
+- [Creating a Mesh](#creating-a-mesh)
+- [Drawing a Mesh](#drawing-a-mesh)
 
 ---
 
@@ -90,6 +89,7 @@ Once the game has finished you need to shut down the DGL systems. In addition, y
 ```C++
 DGL_Graphics_FreeMesh(&mesh);
 DGL_Graphics_FreeTexture(&ballTexture);
+DGL_Graphics_FreeTexture(&whiteTexture);
 
 DGL_System_Exit();
 
