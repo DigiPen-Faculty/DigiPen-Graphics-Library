@@ -7,10 +7,10 @@ A zip file with the current version of the library files can be found on the [Re
 Feel free to create issues for bug reports or feature requests, or to submit pull requests, either for the code or for the documentation.
 
 The repository is structured as follows:
-- The [DGL Test folder](./DGL_Template_Project/) contains a Visual Studio project with various development tests. It can also be used as an example for setting up a Visual Studio project that uses DGL.
+- The [DGL Test folder](./DGL_Test_Project/) contains a Visual Studio project with various development tests. It can also be used as an example for setting up a Visual Studio project that uses DGL.
 - The [DigiPen Graphics Library folder](./DigiPen_Graphics_Library/) contains the source code for the DGL and a Visual Studio project. 
-- The [docs folder](.docs/) contains a copy of the documentation, which is also available on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) tab of the GitHub repository website. 
-- `DGL.sln` in the root folder is a Visual Studio solution which contains both the template and the DGL projects.
+- The [docs folder](./docs/) contains a copy of the documentation, which is also available on the [wiki](https://github.com/DigiPen-Faculty/DigiPen-Graphics-Library/wiki) tab of the GitHub repository website. 
+- `DGL.sln` in the root folder is a Visual Studio solution which contains both the test and the DGL projects. It needs Visual Studio 2026 (the v145 build tools), and the Vulkan SDK and vcpkg set up as described below.
 - `CMakeLists.txt` in the root folder builds the DGL and the test program on Windows, Linux, and macOS.
 
 ## Building with CMake (Windows, Linux, and macOS)
@@ -28,7 +28,7 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
 cmake --build build --config Debug
 ```
 
-The library, the programs, and their `shaders` folders are put in `build/bin` (`build/bin/Debug` with Visual Studio). Run the programs from that folder, since the default shaders are loaded from `shaders/` relative to the working folder. `DGL_Test --selftest` runs the automatic checks.
+The library, the test program, and its `shaders` folder are put in `build/bin` (`build/bin/Debug` with Visual Studio). Run the program from that folder, since the default shaders are loaded from `shaders/` relative to the working folder. `DGL_Test_d --selftest` runs the automatic checks (`DGL_Test --selftest` for a Release build).
 
 ### macOS drivers
 
